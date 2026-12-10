@@ -1,0 +1,20 @@
+name: Mercado e ingresos
+# Renueva los mercados vencidos y reparte el ingreso diario aunque no haya nadie conectado.
+# GitHub puede retrasar unos minutos las tareas programadas; la web también lo comprueba al abrir el mercado.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ejecutar el ciclo de las ligas
+        env:
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SECRET_KEY" ]; then echo "Faltan SUPABASE_URL o SUPABASE_SECRET_KEY"; exit 1; fi
+          curl --fail-with-body -sS -X POST "$SUPABASE_URL/rest/v1/rpc/league_tick_all" \
+            -H "apikey: $SUPABASE_SECRET_KEY" -H "Content-Type: application/json" -d '{}'
