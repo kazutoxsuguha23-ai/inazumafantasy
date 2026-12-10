@@ -63,8 +63,17 @@
   squad_card_techniques, squad_technique_stock (RLS activada, sin permisos directos: todo por funciones).
 - Funciones: admin_create_league, open_leagues, create_squad, my_squads, squad_detail, rename_squad, set_formation, set_lineup,
   auto_lineup, teach_technique, forget_technique, admin_grant_technique (+ internas _deal_roster, _auto_lineup, _squad_access, slot_position, card_rating).
-- Ajustes de liga por defecto (jsonb leagues.settings): initial_budget 20M, roster_size 18, min_per_position POR2/DEF4/MED4/DEL3.
+- Ajustes de liga por defecto (jsonb leagues.settings): initial_budget 20M, roster_size 18, min_per_position POR2/DEF5/MED5/DEL4 (desde 0004).
 - Hueco 1..11 de una formación: 1 portero, luego defensas, medios, delanteros.
 - Frontend: src/features/squad/{SquadsPage,SquadPage}.tsx, rutas /equipo y /equipo/:id.
 - Tests: 51 (supabase/tests/equipos.test.ts nuevo).
 - Pendiente: experiencia del banquillo; nivel mínimo para técnicas; la Fase 5 amplía leagues (códigos, ajustes) y la Fase 4 usa squads.budget y squad_technique_stock.
+
+## Fase 3, revisión (tras la prueba del usuario)
+- Una carta por (registro, equipo real): la primera conserva el ID original; las demás usan 1.000.000 + ID*10 + k. 5.740 cartas, 5.563 jugables.
+  El catálogo se regenera con scripts/catalogo/construir.ts. recompute_catalog limpia vínculos carta-equipo antiguos.
+- Migración 0004: recompute_catalog actualizado, league_detail, squad_detail con team_main.
+- Ligas: rutas /ligas y /liga/:id (Resumen, Mi equipo); Mercado, Clasificación, Intercambios y Partidos aparecen desactivadas hasta su fase.
+- Campo con fichas y ventana de resumen de jugador (src/features/squad/SquadPage.tsx exporta SquadView).
+- Independencia: unique(league_id, card_id) en squad_cards; borrar usuario cascada a squads y todo lo suyo; probado (54 tests).
+- Pendiente: crear ligas por usuarios con menú de ajustes (Fase 5); alta manual de versiones (Fase 9).

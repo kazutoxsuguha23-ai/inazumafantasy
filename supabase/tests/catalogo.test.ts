@@ -31,8 +31,8 @@ test('se cargan todas las filas del catálogo', async () => {
     const { rows } = await db.query<{ n: number }>(`select count(*)::int as n from public.${t.nombre}${t.nombre === 'official_teams' ? " where id <> 'restos'" : t.nombre === 'official_team_cards' ? " where team_id <> 'restos'" : ''}`)
     assert.equal(rows[0].n, datos[t.nombre].length, t.nombre)
   }
-  assert.equal(resumen.cards, 5460)
-  assert.equal(resumen.playable, 5283)
+  assert.equal(resumen.cards, 5740)
+  assert.equal(resumen.playable, 5563)
 })
 
 test('los equipos que pueden jugar se calculan igual que a mano', async () => {
@@ -120,7 +120,7 @@ test('una cuenta activa solo puede leer: ninguna escritura ni función interna',
 test('la búsqueda filtra, ordena y pagina', async () => {
   const todas = await llamar(activo, 'catalog_search_cards', { p_limit: 100 })
   assert.equal(todas.length, 100)
-  assert.equal(Number(todas[0].total_count), 5283, 'por defecto no incluye al personal no jugable')
+  assert.equal(Number(todas[0].total_count), 5563, 'por defecto no incluye al personal no jugable')
   assert.ok(todas.every((c) => c.is_playable))
 
   const pagina2 = await llamar(activo, 'catalog_search_cards', { p_limit: 100, p_offset: 100 })
@@ -150,7 +150,7 @@ test('la búsqueda filtra, ordena y pagina', async () => {
   await assert.rejects(llamar(activo, 'catalog_search_cards', { p_sort: 'name; drop table cards' }), /orden_invalido/)
 
   const personal = await llamar(activo, 'catalog_search_cards', { p_include_staff: true, p_limit: 1 })
-  assert.equal(Number(personal[0].total_count), 5460)
+  assert.equal(Number(personal[0].total_count), 5740)
 })
 
 test('el buscador encuentra por nombre y no trata % ni _ como comodines', async () => {
@@ -183,7 +183,7 @@ test('la ficha reúne estadísticas, rareza, equipos, técnicas y otras versione
   const otras = datos.cards.filter((c) => c.name === 'Mark Evans' && c.is_playable && c.id !== 1).length
   assert.equal(f.versions.length, otras)
   assert.ok(f.versions.every((v: Fila) => v.name === 'Mark Evans' && v.id !== 1))
-  assert.ok(f.teams.some((t: Fila) => t.name === 'Inazuma National'))
+  assert.ok(!f.teams.some((t: Fila) => t.name === 'Inazuma National'), 'esa es otra versión (otra carta)')
   await assert.rejects(detalle(999999), /carta_no_existe/)
 })
 

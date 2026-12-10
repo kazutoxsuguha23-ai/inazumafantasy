@@ -9,7 +9,7 @@ Unos 5 minutos. No hace falta tocar GitHub Secrets ni importar nada.
 - Ligas mínimas: por ahora el administrador crea una liga con los ajustes por defecto. El menú completo llega en la Fase 5.
 
 ## Reglas que ya funcionan
-- Plantilla inicial: 18 cartas al azar, con un mínimo de 2 porteros, 4 defensas, 4 medios y 3 delanteros (para poder formar un once). El resto es libre.
+- Plantilla inicial: 18 cartas al azar, con un mínimo de 2 porteros, 5 defensas, 5 medios y 4 delanteros (para poder formar un once). El resto es libre.
 - Cada carta nace con 1 a 4 técnicas al azar, solo de las que puede aprender.
 - Cada carta es única dentro de una liga: dos equipos no pueden tener la misma.
 - Presupuesto inicial: 20 M (se podrá cambiar al crear la liga).

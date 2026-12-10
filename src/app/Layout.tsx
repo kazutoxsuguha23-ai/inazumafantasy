@@ -9,7 +9,7 @@ export function Layout() {
         <p className="brand">Inazuma <span>Fantasy</span></p>
         <nav aria-label="Principal">
           <NavLink to="/" end>Inicio</NavLink>
-          <NavLink to="/equipo">Mi equipo</NavLink>
+          <NavLink to="/ligas">Ligas</NavLink>
           <NavLink to="/personajes">Personajes</NavLink>
           <NavLink to="/equipos">Equipos</NavLink>
           <NavLink to="/tecnicas">Técnicas</NavLink>

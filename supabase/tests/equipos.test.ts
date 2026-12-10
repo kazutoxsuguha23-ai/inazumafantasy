@@ -44,7 +44,7 @@ test('crear equipo: presupuesto de la liga, reparto al azar con mínimos, técni
   assert.equal(d.squad.budget, 15000000)
   assert.equal(d.cards.length, 18)
   const porPos = (p: string) => d.cards.filter((c: Fila) => c.position === p).length
-  assert.ok(porPos('POR') >= 2 && porPos('DEF') >= 4 && porPos('MED') >= 4 && porPos('DEL') >= 3)
+  assert.ok(porPos('POR') >= 2 && porPos('DEF') >= 5 && porPos('MED') >= 5 && porPos('DEL') >= 4)
   for (const c of d.cards) {
     assert.ok(c.techniques.length <= 4 && (c.techniques.length >= 1 || c.learnable_ids.length === 0), c.name)   // sin técnicas solo si no puede aprender ninguna
     for (const t of c.techniques) assert.ok(c.learnable_ids.includes(t.id), 'solo técnicas que puede aprender')
@@ -141,7 +141,57 @@ test('renombrar equipo y límites de nombre', async () => {
 
 test('los ajustes de liga se validan', async () => {
   await assert.rejects(rpc(admin, 'admin_create_league', { p_name: 'Mala', p_settings: { roster_size: 5 } }), /ajustes_invalidos/)
-  await assert.rejects(rpc(admin, 'admin_create_league', { p_name: 'Mala', p_settings: { roster_size: 12 } }), /ajustes_invalidos/, 'los mínimos (13) no caben en 12')
+  await assert.rejects(rpc(admin, 'admin_create_league', { p_name: 'Mala', p_settings: { roster_size: 12 } }), /ajustes_invalidos/, 'los mínimos (16) no caben en 12')
   await assert.rejects(rpc(admin, 'admin_create_league', { p_name: 'Mala', p_settings: { initial_budget: -1 } }), /ajustes_invalidos/)
   assert.equal((await db.query<Fila>("select count(*)::int n from public.leagues where name = 'Mala'")).rows[0].n, 0, 'no queda nada a medias')
+})
+
+test('cada versión de un personaje es una carta distinta, con su propio equipo', async () => {
+  const axel = (await db.query<Fila>("select id, team_main, game_code from public.cards where name = 'Axel Blaze' and is_playable order by id")).rows
+  const ie = axel.filter((c) => c.game_code === 'IE').map((c) => c.team_main).sort()
+  assert.deepEqual(ie, ['Inazuma National', 'Raimon'])
+  const miembros = (await db.query<Fila>(`select t.name from public.official_team_cards m join public.official_teams t on t.id = m.team_id
+                                          join public.cards c on c.id = m.card_id where c.name = 'Axel Blaze' and c.game_code = 'IE'`)).rows
+  assert.equal(miembros.length, 2, 'cada versión solo está en su equipo')
+  const dueno = await db.query<Fila>('select 1 from public.cards where id = 2')
+  assert.equal(dueno.rows.length, 1, 'la carta original conserva su ID')
+  // se puede tener una versión y otro jugador la otra
+  const [a, b] = axel.filter((c) => c.game_code === 'IE').map((c) => c.id)
+  await db.query('insert into public.squad_cards (squad_id, league_id, card_id) values ($1, $2, $3), ($4, $2, $5)', [equipoAna, liga, a, equipoBea, b])
+  await assert.rejects(db.query('insert into public.squad_cards (squad_id, league_id, card_id) values ($1, $2, $3)', [equipoBea, liga, a]), /unique|duplicate/)
+})
+
+test('la liga es independiente: otra liga puede tener las mismas cartas', async () => {
+  const l2 = await rpc(admin, 'admin_create_league', { p_name: 'Liga dos' })
+  const e = await rpc(ana, 'create_squad', { p_league: l2, p_name: 'Ana en dos' })
+  assert.equal((await detalle(ana, e)).cards.length, 18)
+  assert.equal((await rpc(ana, 'my_squads')).length, 2)
+  const d = await rpc(ana, 'league_detail', { p_league: l2 })
+  assert.equal(d.my_squad, e); assert.equal(d.cards_owned, 18); assert.equal(d.members.length, 1)
+})
+
+test('borrar un usuario borra todo lo suyo, sin errores, y sus cartas vuelven a la liga', async () => {
+  const antes = (await rpc(admin, 'league_detail', { p_league: liga }))
+  const suyas = (await db.query<Fila>('select count(*)::int n from public.squad_cards where squad_id = $1', [equipoBea])).rows[0].n
+  await db.query('delete from auth.users where id = $1', [bea])
+  for (const t of ['squads', 'squad_cards', 'squad_lineup', 'squad_card_techniques', 'squad_technique_stock']) {
+    const col = t === 'squads' ? 'user_id' : null
+    if (col) assert.equal((await db.query<Fila>(`select count(*)::int n from public.squads where user_id = $1`, [bea])).rows[0].n, 0)
+  }
+  assert.equal((await db.query<Fila>('select count(*)::int n from public.squad_cards where squad_id = $1', [equipoBea])).rows[0].n, 0)
+  assert.equal((await db.query<Fila>('select count(*)::int n from public.squad_lineup where squad_id = $1', [equipoBea])).rows[0].n, 0)
+  const despues = await rpc(admin, 'league_detail', { p_league: liga })
+  assert.equal(despues.cards_free, antes.cards_free + suyas)
+  assert.equal(despues.members.length, antes.members.length - 1)
+  // borrar al administrador (que creó ligas y tiene auditoría) tampoco da error
+  await db.query('delete from auth.users where id = $1', [admin])
+  assert.ok((await db.query<Fila>('select count(*)::int n from public.leagues')).rows[0].n >= 2)
+})
+
+test('con cualquier formación se puede rellenar el once desde la plantilla inicial', async () => {
+  for (const f of ['4-4-2', '4-3-3', '3-5-2', '4-5-1', '3-4-3', '5-3-2', '5-4-1', '4-2-4']) {
+    await rpc(ana, 'set_formation', { p_squad: equipoAna, p_formation: f })
+    await rpc(ana, 'auto_lineup', { p_squad: equipoAna })
+    assert.equal((await detalle(ana, equipoAna)).cards.filter((c: Fila) => c.lineup_slot !== null).length, 11, f)
+  }
 })

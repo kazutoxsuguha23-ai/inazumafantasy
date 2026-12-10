@@ -33,8 +33,8 @@ test('el importador sube todo por la API, es repetible y usa la clave sin expone
   try {
     const lineas: string[] = []
     const r1 = await importar({ url, clave: 'sb_secret_prueba', log: (m) => lineas.push(m) })
-    assert.equal(r1.playable, 5283); assert.equal(r1.teams_ready, 181)
-    assert.ok(lineas.some((l) => l.startsWith('cards: 5460')))
+    assert.equal(r1.playable, 5563); assert.equal(r1.teams_ready, 181)
+    assert.ok(lineas.some((l) => l.startsWith('cards: 5740')))
     assert.ok(vistas.every((v) => v.auth === undefined), 'las claves sb_ no se envían como Authorization')
     const catalogo = leerCatalogo()
     for (const t of TABLAS) assert.equal((await db.query<{ n: number }>(`select count(*)::int as n from public.${t.nombre}${t.nombre === 'official_teams' ? " where id <> 'restos'" : t.nombre === 'official_team_cards' ? " where team_id <> 'restos'" : ''}`)).rows[0].n, catalogo[t.nombre].length)

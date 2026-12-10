@@ -75,10 +75,10 @@ test('desactivar una carta la oculta y recalcula los equipos', async () => {
 
 test('cambiar los pesos de rareza reparte de nuevo las cartas', async () => {
   const resumen = await rpc(admin, 'admin_update_rarity', { p_id: 'common', p_name: 'Común', p_color: '#9aa4c7', p_weight: 10, p_price_min: 300000, p_price_max: 800000, p_multiplier: 1 })
-  const esperado = (10 / (10 + 25 + 18 + 10 + 5 + 2)) * 5283
+  const esperado = (10 / (10 + 25 + 18 + 10 + 5 + 2)) * 5563
   assert.ok(Math.abs(resumen.by_rarity.common - esperado) <= 1.5, `comunes: ${resumen.by_rarity.common}, esperadas ${esperado}`)
   const r = await reparto()
-  assert.equal(Object.values(r).reduce((a, b) => a + b, 0), 5283)
+  assert.equal(Object.values(r).reduce((a, b) => a + b, 0), 5563)
   assert.equal((await auditoria('rarity_update')).length, 1)
 })
 

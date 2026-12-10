@@ -94,6 +94,7 @@ export function construirCatalogo(jugadores: Raw[], tecnicas: Raw[], equipos: Ra
   const aprendibles = new Set<string>()
   const vistos = new Set<number>()
   const puntosTecnica = new Map<number, number>()
+  const equipoDeCarta = new Map<number, string | null>()
 
   for (const p of jugadores) {
     if (vistos.has(p.ID)) throw new Error(`ID de carta repetido: ${p.ID}`)
@@ -113,20 +114,34 @@ export function construirCatalogo(jugadores: Raw[], tecnicas: Raw[], equipos: Ra
     personajes.set(personaje, p.Name)
 
     const jugable = ROLES_JUGABLES.has(p.Role) && typeof p.Total === 'number'
+    // Una carta por cada equipo real del registro (Axel de Raimon, Axel de Inazuma Japón...).
+    // La primera conserva el ID original; las demás reciben un ID derivado y estable.
+    if (p.ID >= 100000) throw new Error(`ID de carta demasiado grande: ${p.ID}`)
+    const reales = jugable
+      ? [...new Set([p.Team, ...(p.Teams ?? [])].filter((t): t is string => !!t && !EQUIPOS_COMODIN.has(t)))]
+      : []
+    const versiones = reales.length > 1
+      ? reales.map((t, k) => ({ id: k === 0 ? p.ID : 1_000_000 + p.ID * 10 + k, equipo: t as string | null }))
+      : [{ id: p.ID, equipo: (reales[0] ?? null) as string | null }]
     let puntos = 0
-    if (jugable) {
-      for (const { nombre, nivel, historia } of tecnicasAprendibles(p)) {
-        const t = tecnicaPorNombre.get(nombre)
-        if (!t) throw new Error(`La carta ${p.ID} aprende "${nombre}", que no está en la lista de técnicas`)
-        aprendizajes.push({ card_id: p.ID, technique_id: t.id, learn_level: nivel, learn_story: historia })
-        aprendibles.add(t.id)
-        puntos += t.power
-      }
+    const lista = jugable ? tecnicasAprendibles(p) : []
+    for (const { nombre } of lista) {
+      const t = tecnicaPorNombre.get(nombre)
+      if (!t) throw new Error(`La carta ${p.ID} aprende "${nombre}", que no está en la lista de técnicas`)
+      aprendibles.add(t.id)
+      puntos += t.power
     }
-    puntosTecnica.set(p.ID, puntos)
+    for (const v of versiones) {
+      for (const { nombre, nivel, historia } of lista) {
+        aprendizajes.push({ card_id: v.id, technique_id: tecnicaPorNombre.get(nombre)!.id, learn_level: nivel, learn_story: historia })
+      }
+      puntosTecnica.set(v.id, puntos)
+      equipoDeCarta.set(v.id, v.equipo)
+    }
 
+    for (const v of versiones) {
     cartas.push({
-      id: p.ID,
+      id: v.id,
       character_id: personaje,
       game_code: juego,
       name: p.Name,
@@ -139,7 +154,7 @@ export function construirCatalogo(jugadores: Raw[], tecnicas: Raw[], equipos: Ra
       role: nulo(p.Role),
       age_group: nulo(p['Age group']),
       school_year: nulo(p['School year']),
-      team_main: nulo(p.Team),
+      team_main: v.equipo ?? nulo(p.Team),
       archetype: nulo(p.Archetype),
       is_playable: jugable,
       score: 0,
@@ -148,13 +163,14 @@ export function construirCatalogo(jugadores: Raw[], tecnicas: Raw[], equipos: Ra
     if (typeof p.Total === 'number') {
       const l = p.Legendary ?? {}
       estadisticas.push({
-        card_id: p.ID,
+        card_id: v.id,
         power: p.Power, control: p.Control, technique: p.Technique, pressure: p.Pressure,
         physical: p.Physical, agility: p.Agility, intelligence: p.Intelligence, total: p.Total,
         leg_power: l.Power ?? null, leg_control: l.Control ?? null, leg_technique: l.Technique ?? null,
         leg_pressure: l.Pressure ?? null, leg_physical: l.Physical ?? null, leg_agility: l.Agility ?? null,
         leg_intelligence: l.Intelligence ?? null, leg_total: l.Total ?? null,
       })
+    }
     }
   }
 
@@ -172,14 +188,11 @@ export function construirCatalogo(jugadores: Raw[], tecnicas: Raw[], equipos: Ra
   // --- equipos oficiales (los comodín no cuentan)
   const imagenEquipo = new Map<string, string | null>(equipos.map((e) => [e.Team, nulo(e.Image)]))
   const miembros = new Map<string, Set<number>>()
-  for (const p of jugadores) {
-    const carta = cartas.find((c) => c.id === p.ID)!
-    if (!carta.is_playable) continue
-    for (const nombre of p.Teams ?? []) {
-      if (EQUIPOS_COMODIN.has(nombre)) continue
-      if (!miembros.has(nombre)) miembros.set(nombre, new Set())
-      miembros.get(nombre)!.add(p.ID)
-    }
+  for (const carta of cartas) {
+    const nombre = equipoDeCarta.get(carta.id as number)
+    if (!carta.is_playable || !nombre) continue
+    if (!miembros.has(nombre)) miembros.set(nombre, new Set())
+    miembros.get(nombre)!.add(carta.id as number)
   }
   const idsEquipo = new Map<string, string>()
   const equiposOficiales: Raw[] = []
