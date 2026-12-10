@@ -124,3 +124,13 @@ select + .meta, .card .meta { margin: .5rem 0 0; }
 .card-row.sel { outline: 2px solid #4fc3f7; }
 .slots-tech { padding-left: 20px; }
 @media (max-width: 480px) { .token { width: 58px; font-size: .6rem; } .token-face { width: 42px; height: 42px; } .token-name { max-width: 58px; } }
+
+/* ===== Mercado y economía (Fase 4) ===== */
+.market-grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.market-card { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 12px; border: 2px solid var(--line, #3a3f4b); border-radius: 12px; background: rgba(255,255,255,.03); }
+.market-card .portrait { width: 72px; height: 72px; }
+.market-card button { margin-top: auto; align-self: stretch; }
+.table-wrap { overflow-x: auto; } table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line, #3a3f4b); white-space: nowrap; }
+.pos { color: #5fd38d; } .neg { color: #ff7d8d; } .ok { color: #5fd38d; } button.danger { border-color: #ff5d73; color: #ff8f9f; }
+.stat-grid label, .stat-grid input { min-width: 0; max-width: 100%; box-sizing: border-box; } .stat-grid input { width: 100%; }
+ul.list { list-style: none; padding: 0; } .panel > label > input[type=checkbox] { width: auto; display: inline; margin-right: 6px; }

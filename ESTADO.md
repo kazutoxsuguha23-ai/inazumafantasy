@@ -6,7 +6,9 @@
 - Fase 2 (catálogo): entregada, pendiente de que el usuario ejecute 0002, importe y la pruebe.
 - Fase 2 confirmada por el usuario como funcionando.
 - Fase 3 (equipos, plantillas, alineaciones): entregada, pendiente de que el usuario ejecute 0003 y la pruebe.
-- Siguiente: Fase 4 (economía y mercados). No empezar sin confirmación.
+- Fase 3 confirmada por el usuario.
+- Fase 4 (economía y mercados): entregada, pendiente de que el usuario ejecute 0005 y la pruebe.
+- Siguiente: Fase 5 (ligas multijugador). No empezar sin confirmación.
 
 ## Reglas acordadas
 - Registro con usuario y contraseña; el administrador activa cada cuenta.
@@ -77,3 +79,16 @@
 - Campo con fichas y ventana de resumen de jugador (src/features/squad/SquadPage.tsx exporta SquadView).
 - Independencia: unique(league_id, card_id) en squad_cards; borrar usuario cascada a squads y todo lo suyo; probado (54 tests).
 - Pendiente: crear ligas por usuarios con menú de ajustes (Fase 5); alta manual de versiones (Fase 9).
+
+## Fase 4
+- Migración 0005: columnas leagues.market_next_at y last_income_date; tablas economy_transactions, market_listings, technique_listings
+  (RLS: lectura solo para participantes vía is_league_member; Realtime con replica identity full).
+- Ajustes económicos en leagues.settings (valores por defecto en _cfg_defaults): market_enabled, market_size 12, market_cycle_hours 12,
+  market_markup_percent 100, market_rarity_weights, tech_market_size 8, sell_percent 70, income_percent 2, income_hour_utc 6, max_cash 0, min_roster 11, max_roster 30.
+- Funciones: market_state (renueva/paga de forma perezosa), buy_card, sell_card, buy_technique, economy_history, admin_update_league_settings,
+  admin_market_refresh, league_tick_all (service_role) + internas _log_tx (único punto que mueve dinero), _league_tick, _market_refresh, _assign_techniques.
+- create_squad ahora registra el presupuesto inicial en el historial.
+- Compra atómica: se borra la oferta (reserva); fallo -> ya_fichado. Pagos diarios con ref única 'income:AAAA-MM-DD'.
+- Frontend: src/features/market/{MarketPage,EconomyPage}.tsx; venta desde SquadView. Flujo .github/workflows/mercado-e-ingresos.yml (cada 15 min).
+- Tests: 67 (supabase/tests/mercado.test.ts nuevo).
+- Pendiente: ingresos atrasados no se acumulan; bonificaciones/penalizaciones; Fase 5 añade creación de ligas por usuarios y menú de ajustes.

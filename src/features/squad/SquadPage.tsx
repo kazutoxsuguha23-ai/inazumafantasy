@@ -119,6 +119,7 @@ export function SquadView({ id }: { id: string }) {
             <button type="button" className="modal-close" onClick={() => setOpen(null)} aria-label="Cerrar">×</button>
             <CardSummary card={card} stock={d.stock} d={d} lineup={lineup()}
               onLineup={(n) => { setOpen(null); void setLineup(n) }}
+              onSell={async () => { if (!window.confirm(`¿Vender a ${card.name}? Se pierden sus técnicas y vuelve al mercado de la liga.`)) return; setOpen(null); await act('sell_card', { p_card: card.id }) }}
               onTeach={(slot, tech) => act('teach_technique', { p_card: card.id, p_slot: slot, p_technique: tech })}
               onForget={(slot) => act('forget_technique', { p_card: card.id, p_slot: slot })} />
           </div>
@@ -128,8 +129,8 @@ export function SquadView({ id }: { id: string }) {
   )
 }
 
-function CardSummary({ card, stock, d, lineup, onLineup, onTeach, onForget }: {
-  card: Card; stock: Stock[]; d: Detail; lineup: (string | null)[]
+function CardSummary({ card, stock, d, lineup, onLineup, onSell, onTeach, onForget }: {
+  card: Card; stock: Stock[]; d: Detail; lineup: (string | null)[]; onSell: () => void
   onLineup: (next: (string | null)[]) => void; onTeach: (slot: number, tech: string) => void; onForget: (slot: number) => void
 }) {
   const [slot, setSlot] = useState(1)
@@ -185,6 +186,8 @@ function CardSummary({ card, stock, d, lineup, onLineup, onTeach, onForget }: {
         </div>
       )}
       <p className="muted">Si el hueco está ocupado, la técnica anterior se pierde. Enseñar gasta una copia.</p>
+      <h3>Venta</h3>
+      <button type="button" className="danger" onClick={onSell}>Vender al sistema</button>
     </div>
   )
 }

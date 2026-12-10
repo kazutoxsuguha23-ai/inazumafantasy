@@ -32,6 +32,12 @@ const MESSAGES: Record<string, string> = {
   ya_la_tiene: 'Esa carta ya conoce esa técnica.',
   sin_stock: 'No te queda ninguna copia de esa técnica.',
   ajustes_invalidos: 'Los ajustes de la liga no son válidos.',
+  no_eres_miembro: 'No participas en esa liga.',
+  ya_fichado: 'Otro jugador se te ha adelantado: esa oferta ya no está disponible.',
+  saldo_insuficiente: 'No tienes dinero suficiente.',
+  plantilla_llena: 'Tu plantilla ya está llena.',
+  plantilla_minima: 'No puedes vender: tu plantilla no puede quedarse con menos jugadores.',
+  mercado_cerrado: 'El mercado está cerrado en esta liga.',
   usuario_no_existe: 'Ese usuario ya no existe.',
 }
 

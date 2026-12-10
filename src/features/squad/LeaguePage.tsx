@@ -28,7 +28,8 @@ export function LeagueLayout() {
       <nav className="tabs" aria-label="Zona de la liga">
         <NavLink to="" end>Resumen</NavLink>
         <NavLink to="equipo">Mi equipo</NavLink>
-        <span className="tab-off" title="Fase 4">Mercado</span>
+        <NavLink to="mercado">Mercado</NavLink>
+        <NavLink to="economia">Economía</NavLink>
         <span className="tab-off" title="Fase 5">Clasificación</span>
         <span className="tab-off" title="Fase 6">Intercambios</span>
         <span className="tab-off" title="Fase 7">Partidos</span>
