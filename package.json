@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test \"supabase/tests/*.test.ts\" \"src/**/*.test.ts\"",
+    "test": "node --experimental-strip-types --test \"supabase/tests/*.test.ts\" \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },

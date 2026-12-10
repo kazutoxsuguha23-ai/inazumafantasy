@@ -4,6 +4,10 @@ import { AuthPage } from '../features/auth/AuthPage'
 import { HomePage } from '../features/home/HomePage'
 import { ProfilePage } from '../features/profile/ProfilePage'
 import { UsersPage } from '../features/admin/UsersPage'
+import { CardsPage } from '../features/catalog/CardsPage'
+import { CardDetailPage } from '../features/catalog/CardDetailPage'
+import { TeamsPage } from '../features/catalog/TeamsPage'
+import { TechniquesPage } from '../features/catalog/TechniquesPage'
 import { Layout } from './Layout'
 
 export function App() {
@@ -15,6 +19,10 @@ export function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
+        <Route path="personajes" element={<CardsPage />} />
+        <Route path="personajes/:id" element={<CardDetailPage />} />
+        <Route path="equipos" element={<TeamsPage />} />
+        <Route path="tecnicas" element={<TechniquesPage />} />
         <Route path="perfil" element={<ProfilePage />} />
         {/* Ocultar la ruta es comodidad: la protección real está en la base de datos. */}
         {profile.role === 'admin' && <Route path="usuarios" element={<UsersPage />} />}

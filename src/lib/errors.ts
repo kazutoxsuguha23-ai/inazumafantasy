@@ -13,6 +13,11 @@ const MESSAGES: Record<string, string> = {
   solo_admin: 'Necesitas ser administrador.',
   no_sobre_ti_mismo: 'No puedes cambiar tu propia cuenta.',
   activa_la_cuenta_primero: 'Activa la cuenta antes de hacerla administradora.',
+  carta_no_existe: 'Esa carta no existe.',
+  rareza_no_existe: 'Esa rareza no existe.',
+  rareza_invalida: 'Los datos de la rareza no son válidos.',
+  valor_invalido: 'El valor no es válido.',
+  pesos_invalidos: 'Al menos una rareza necesita peso mayor que 0.',
   usuario_no_existe: 'Ese usuario ya no existe.',
 }
 

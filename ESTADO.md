@@ -2,8 +2,9 @@
 
 ## Fases
 - Fase 0 (planificación): aprobada.
-- Fase 1 (infraestructura y autenticación): entregada, pendiente de que el usuario la pruebe en su Supabase real.
-- Siguiente: Fase 2 (esquema del juego, importador, cartas, técnicas, equipos oficiales). No empezar sin confirmación.
+- Fase 1 (infraestructura y autenticación): entregada.
+- Fase 2 (catálogo): entregada, pendiente de que el usuario ejecute 0002, importe y la pruebe.
+- Siguiente: Fase 3 (plantillas, alineaciones, formaciones, niveles, huecos de técnicas). No empezar sin confirmación.
 
 ## Reglas acordadas
 - Registro con usuario y contraseña; el administrador activa cada cuenta.
@@ -31,3 +32,21 @@
 - Verificar contra Supabase real (aquí se probó con PostgreSQL en memoria y un servidor simulado).
 - Restablecer contraseñas desde la web (Fase 9; de momento supabase/utilidades).
 - Eliminar cuentas desde la web (Fase 9; de momento panel de Supabase).
+
+## Fase 2
+- Migración 0002: games, rarities, characters, cards, card_statistics, techniques, card_learnsets, official_teams, official_team_cards.
+- Funciones: recompute_catalog (solo service_role), catalog_filters, catalog_search_cards, catalog_card_detail, catalog_teams,
+  catalog_search_techniques, admin_update_card, admin_update_rarity, admin_recompute_catalog.
+- Datos: data/catalogo/*.json (generados por scripts/catalogo/construir.ts desde la API de Zpidero); importador scripts/catalogo/importar.ts
+  y flujo .github/workflows/importar-catalogo.yml (secreto SUPABASE_SECRET_KEY).
+- Hechos de los datos: 5.460 registros, 5.283 jugables; estadísticas casi planas (656-693); aprenden ~5 técnicas normales (niveles 1/13/20/30/38, 17 "por historia");
+  las 708 técnicas aprendibles son de 4 tipos; 180 de 196 equipos juegan (>=11 personajes y portero); 2.698 cartas jugables están en esos equipos y
+  2.585 no pertenecen a ningún equipo real (Unaffiliated/Sub Character).
+- Rarezas: percentil de score (40 % legendarias, 60 % potencia de técnicas) con pesos 40/25/18/10/5/2; multiplicadores x1,00 a x1,26; lo fijado por admin no se pisa.
+- Precio de técnica: 4.000 por punto de potencia (potencia estimada por tipo si falta).
+
+## Decisiones pendientes
+- Cartas sin equipo real (2.585): propuesta, fuera del mercado y de plantillas iniciales salvo opción de la liga. Decidir antes de la Fase 4.
+- Sorteo del once en partidos: debe incluir un portero; decidir en Fase 7.
+- Experiencia del banquillo: sin confirmar.
+- La técnica puede exigir nivel de carta (learn_level): decidir en Fase 3.
