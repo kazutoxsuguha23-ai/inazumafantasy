@@ -183,7 +183,8 @@ begin
      set in_ready_team = c.is_playable and c.is_active and exists (
            select 1 from public.official_team_cards m
              join public.official_teams t on t.id = m.team_id and t.is_ready and t.is_active
-            where m.card_id = c.id);
+            where m.card_id = c.id)
+   where true;  -- Supabase rechaza UPDATE sin WHERE
 
   -- Rarezas: se ordenan las cartas por puntuación y se reparten según los pesos configurados.
   with eligible as (

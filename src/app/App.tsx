@@ -8,6 +8,8 @@ import { CardsPage } from '../features/catalog/CardsPage'
 import { CardDetailPage } from '../features/catalog/CardDetailPage'
 import { TeamsPage } from '../features/catalog/TeamsPage'
 import { TechniquesPage } from '../features/catalog/TechniquesPage'
+import { SquadsPage } from '../features/squad/SquadsPage'
+import { SquadPage } from '../features/squad/SquadPage'
 import { Layout } from './Layout'
 
 export function App() {
@@ -19,6 +21,8 @@ export function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
+        <Route path="equipo" element={<SquadsPage />} />
+        <Route path="equipo/:id" element={<SquadPage />} />
         <Route path="personajes" element={<CardsPage />} />
         <Route path="personajes/:id" element={<CardDetailPage />} />
         <Route path="equipos" element={<TeamsPage />} />

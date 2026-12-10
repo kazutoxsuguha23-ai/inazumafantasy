@@ -4,7 +4,9 @@
 - Fase 0 (planificación): aprobada.
 - Fase 1 (infraestructura y autenticación): entregada.
 - Fase 2 (catálogo): entregada, pendiente de que el usuario ejecute 0002, importe y la pruebe.
-- Siguiente: Fase 3 (plantillas, alineaciones, formaciones, niveles, huecos de técnicas). No empezar sin confirmación.
+- Fase 2 confirmada por el usuario como funcionando.
+- Fase 3 (equipos, plantillas, alineaciones): entregada, pendiente de que el usuario ejecute 0003 y la pruebe.
+- Siguiente: Fase 4 (economía y mercados). No empezar sin confirmación.
 
 ## Reglas acordadas
 - Registro con usuario y contraseña; el administrador activa cada cuenta.
@@ -50,3 +52,19 @@
 - Sorteo del once en partidos: debe incluir un portero; decidir en Fase 7.
 - Experiencia del banquillo: sin confirmar.
 - La técnica puede exigir nivel de carta (learn_level): decidir en Fase 3.
+
+## Decisiones del usuario tras la Fase 2
+- Equipos incompletos y cartas sin equipo: opción A -> equipo del sistema 'Restos' (id 'restos'), que se rehace en cada recompute_catalog.
+- Partidos (Fase 7): el once del equipo oficial se sortea POR POSICIÓN según una formación; si falta alguien en una posición,
+  se completa con jugadores de otra posición con penalización de puntuación (criterio mío, a confirmar en Fase 7).
+
+## Fase 3
+- Migración 0003: reemplaza recompute_catalog (Restos); tablas leagues, formations, squads, squad_cards, squad_lineup,
+  squad_card_techniques, squad_technique_stock (RLS activada, sin permisos directos: todo por funciones).
+- Funciones: admin_create_league, open_leagues, create_squad, my_squads, squad_detail, rename_squad, set_formation, set_lineup,
+  auto_lineup, teach_technique, forget_technique, admin_grant_technique (+ internas _deal_roster, _auto_lineup, _squad_access, slot_position, card_rating).
+- Ajustes de liga por defecto (jsonb leagues.settings): initial_budget 20M, roster_size 18, min_per_position POR2/DEF4/MED4/DEL3.
+- Hueco 1..11 de una formación: 1 portero, luego defensas, medios, delanteros.
+- Frontend: src/features/squad/{SquadsPage,SquadPage}.tsx, rutas /equipo y /equipo/:id.
+- Tests: 51 (supabase/tests/equipos.test.ts nuevo).
+- Pendiente: experiencia del banquillo; nivel mínimo para técnicas; la Fase 5 amplía leagues (códigos, ajustes) y la Fase 4 usa squads.budget y squad_technique_stock.

@@ -16,7 +16,7 @@ Unos 20 minutos, todo desde el navegador. Necesitas la Fase 1 funcionando.
 - Las imágenes se cargan desde la web oficial; si alguna falla, se muestra la inicial del personaje.
 
 ## Pasos
-1. **Supabase → SQL Editor**: pega `supabase/migrations/0002_catalogo.sql` y pulsa **Run**. Debe terminar sin errores.
+1. **Supabase → SQL Editor**: pega `supabase/migrations/0002_catalogo.sql` (si ya la ejecutaste antes, ejecuta solo `0002b_corregir_recalculo.sql`) y pulsa **Run**. Debe terminar sin errores.
 2. **Supabase → Settings → API Keys → Secret keys**: copia la clave `sb_secret_...` (botón de mostrar).
 3. **GitHub → tu repositorio → Settings → Secrets and variables → Actions → Secrets → New repository secret**.
    Nombre `SUPABASE_SECRET_KEY`, valor la clave. Esa clave nunca debe ir en el código.

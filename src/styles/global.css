@@ -89,3 +89,18 @@ p.row { justify-content: flex-start; }
 .credits { color: var(--muted); font-size: .75rem; margin-top: 2rem; }
 select + .meta, .card .meta { margin: .5rem 0 0; }
 @media (max-width: 700px) { .detail { grid-template-columns: 1fr; } .detail .portrait { max-width: 220px; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ===== Equipos (Fase 3) ===== */
+.panel { border: 1px solid var(--line, #3a3f4b); border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
+.valuation { display: flex; flex-wrap: wrap; gap: 16px 28px; }
+.valuation div { display: flex; flex-direction: column; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 10px 0; }
+.pitch { background: linear-gradient(#1f5d34, #2a7a45); border-radius: 12px; padding: 10px 6px; display: flex; flex-direction: column; gap: 10px; }
+.pitch-row { display: flex; justify-content: space-around; gap: 6px; }
+.slot { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 84px; min-height: 84px; padding: 4px; font-size: .72rem; line-height: 1.1; background: rgba(0,0,0,.35); color: #fff; border: 2px solid transparent; border-radius: 8px; cursor: pointer; }
+.slot .portrait { width: 44px; height: 44px; }
+.slot.fits { border-color: #ffd54a; }
+.slot.sel { border-color: #4fc3f7; }
+.card-row.sel { outline: 2px solid #4fc3f7; }
+.slots-tech { padding-left: 20px; }
+@media (max-width: 480px) { .slot { width: 62px; font-size: .62rem; } .slot .portrait { width: 36px; height: 36px; } }

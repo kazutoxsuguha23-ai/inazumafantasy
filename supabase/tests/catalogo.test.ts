@@ -28,7 +28,7 @@ before(async () => {
 
 test('se cargan todas las filas del catálogo', async () => {
   for (const t of TABLAS) {
-    const { rows } = await db.query<{ n: number }>(`select count(*)::int as n from public.${t.nombre}`)
+    const { rows } = await db.query<{ n: number }>(`select count(*)::int as n from public.${t.nombre}${t.nombre === 'official_teams' ? " where id <> 'restos'" : t.nombre === 'official_team_cards' ? " where team_id <> 'restos'" : ''}`)
     assert.equal(rows[0].n, datos[t.nombre].length, t.nombre)
   }
   assert.equal(resumen.cards, 5460)
@@ -49,10 +49,11 @@ test('los equipos que pueden jugar se calculan igual que a mano', async () => {
     if (personajes.size >= 11 && porteros.size >= 1) listos.add(id)
   }
   const { rows } = await db.query<{ id: string }>('select id from public.official_teams where is_ready')
-  assert.deepEqual(rows.map((r) => r.id).sort(), [...listos].sort())
-  assert.equal(resumen.teams_ready, listos.size)
+  assert.deepEqual(rows.map((r) => r.id).sort(), [...listos, 'restos'].sort())   // 'restos' recoge a los demás
+  assert.equal(resumen.teams_ready, listos.size + 1)
   const enListos = new Set(datos.official_team_cards.filter((m) => listos.has(m.team_id) && jugables.has(m.card_id)).map((m) => m.card_id))
-  assert.equal(resumen.in_ready_teams, enListos.size)
+  assert.ok(enListos.size < jugables.size)
+  assert.equal(resumen.in_ready_teams, jugables.size, 'con Restos, toda carta jugable pertenece a un equipo que juega')
   assert.ok(listos.size < datos.official_teams.length, 'hay equipos sin plantilla suficiente');
 })
 
@@ -188,10 +189,10 @@ test('la ficha reúne estadísticas, rareza, equipos, técnicas y otras versione
 
 test('los equipos se listan con los que pueden jugar primero', async () => {
   const todos = await llamar(activo, 'catalog_teams')
-  assert.equal(todos.length, 196)
+  assert.equal(todos.length, 197)
   const primeraNoLista = todos.findIndex((t) => !t.is_ready)
   assert.ok(todos.slice(primeraNoLista).every((t) => !t.is_ready), 'primero los listos, después el resto')
-  assert.equal((await llamar(activo, 'catalog_teams', { p_only_ready: true })).length, 180)
+  assert.equal((await llamar(activo, 'catalog_teams', { p_only_ready: true })).length, 181)
   const zeus = await llamar(activo, 'catalog_teams', { p_search: 'zeus' })
   assert.ok(zeus.some((t) => t.id === 'zeus' && t.character_count >= 11 && t.goalkeeper_count >= 1))
 })
@@ -211,5 +212,5 @@ test('los filtros devuelven juegos, rarezas y equipos', async () => {
   const f = (await como<{ r: Fila }>(db, activo, 'select public.catalog_filters() as r'))[0].r
   assert.equal(f.games.length, 9)
   assert.equal(f.rarities.length, 6)
-  assert.equal(f.teams.length, 196)
+  assert.equal(f.teams.length, 197)
 })
