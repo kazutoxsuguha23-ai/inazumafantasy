@@ -49,6 +49,10 @@ const MESSAGES: Record<string, string> = {
   demasiadas_ligas: 'Ya has creado el máximo de 5 ligas.',
   equipo_no_existe: 'Ese equipo ya no existe.',
   usa_salir: 'Para irte tú mismo usa «Salir de la liga».',
+  intercambio_invalido: 'La propuesta no es válida: elige al menos una carta o una cantidad, y a otro equipo.',
+  carta_no_disponible: 'Alguna carta pedida ya no es de ese equipo.',
+  rival_sin_saldo: 'Ese jugador no tiene dinero suficiente para pagarte eso.',
+  demasiadas_propuestas: 'Ya tienes 10 propuestas pendientes: retira alguna antes.',
   usuario_no_existe: 'Ese usuario ya no existe.',
 }
 

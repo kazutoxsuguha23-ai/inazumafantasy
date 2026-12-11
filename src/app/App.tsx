@@ -9,6 +9,7 @@ import { CardDetailPage } from '../features/catalog/CardDetailPage'
 import { TeamsPage } from '../features/catalog/TeamsPage'
 import { TechniquesPage } from '../features/catalog/TechniquesPage'
 import { LeaguesPage } from '../features/squad/LeaguesPage'
+import { TradesPage } from '../features/trades/TradesPage'
 import { LeagueLayout, LeagueStandings, LeagueSummary, LeagueTeam } from '../features/squad/LeaguePage'
 import { MarketPage } from '../features/market/MarketPage'
 import { PujasPage } from '../features/market/PujasPage'
@@ -31,6 +32,7 @@ export function App() {
           <Route path="equipo" element={<LeagueTeam />} />
           <Route path="mercado" element={<MarketPage />} />
           <Route path="pujas" element={<PujasPage />} />
+          <Route path="intercambios" element={<TradesPage />} />
           <Route path="clasificacion" element={<LeagueStandings />} />
           <Route path="tecnicas" element={<TechMarketPage />} />
           <Route path="economia" element={<EconomyPage />} />

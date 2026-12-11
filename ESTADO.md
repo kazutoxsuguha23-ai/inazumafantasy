@@ -118,3 +118,10 @@
 - Frontend: LeaguesPage (mis ligas, unirse, crear), SettingsForm (menú de reglas), Resumen con código y gestión, pestaña Clasificación.
 - Tests: 91 (ligas.test.ts nuevo). e2e navegador con 2 usuarios OK.
 - Pendiente (Fase 6): intercambios; Fase 7: puntos reales en la clasificación y uso de season_matchdays.
+
+## Fase 6: intercambios (hecha)
+- Migración 0009: trades, trade_cards (RLS: solo las partes), propose_trade, respond_trade (atómico, revalida cartas/saldo/plantilla), cancel_trade,
+  league_trades, league_roster, _fill_lineup; tipo de apunte 'trade'. Realtime en trades.
+- Frontend: TradesPage (propuestas, historial, popup de nueva propuesta), useTrades, insignia en la pestaña; Popup reutilizable; Ligas con botones y popups.
+- Tests: 96. e2e navegador (popups, propuesta, campana, insignia, aceptar, móvil) OK.
+- Pendiente: Fase 7 (motor de simulación: puntos reales, season_matchdays, penalización fuera de posición).

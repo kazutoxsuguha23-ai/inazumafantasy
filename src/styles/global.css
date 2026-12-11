@@ -168,3 +168,24 @@ ul.list { list-style: none; padding: 0; } .panel > label > input[type=checkbox] 
 .table { width: 100%; border-collapse: collapse; }
 .table th, .table td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid #8884; }
 .table tr.me { font-weight: 600; background: #8881; }
+@keyframes pop-in { 0% { transform: scale(.6); opacity: 0; } 55% { transform: scale(1.06); opacity: 1; } 78% { transform: scale(.97); } 100% { transform: scale(1); } }
+@keyframes pop-fade { from { opacity: 0; } to { opacity: 1; } }
+.pop-back { animation: pop-fade .15s ease-out; }
+.pop { animation: pop-in .38s cubic-bezier(.2, .8, .3, 1.2); }
+.pop-wide { width: min(760px, 100%); }
+.pop h2 { margin-top: 0; padding-right: 36px; }
+.big-actions { display: flex; flex-direction: column; gap: .75rem; margin-top: 1rem; }
+.big-actions button { padding: .9rem 1rem; font-size: 1.05rem; }
+@media (prefers-reduced-motion: reduce) { .pop, .pop-back { animation: none; } }
+.trade-body { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+@media (max-width: 640px) { .trade-body { grid-template-columns: 1fr; } }
+.mini-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.mini-list.pick { max-height: 240px; overflow-y: auto; margin-top: 4px; }
+.mini-card { display: flex; align-items: center; gap: 8px; border: 1px solid; border-left-width: 4px; border-radius: 8px; padding: 4px 8px; cursor: default; }
+label.mini-card { cursor: pointer; } .mini-card.on { background: #8883; }
+.mini-card img, .mini-ph { width: 34px; height: 34px; object-fit: cover; border-radius: 50%; flex: none; display: grid; place-items: center; background: #8884; }
+.mini-card small { display: block; opacity: .7; }
+.mini-card input { width: auto; }
+.trade.accepted { border-color: #3a9; } .trade.rejected, .trade.cancelled, .trade.expired { opacity: .75; }
+.trade-head { display: flex; justify-content: space-between; gap: .5rem; align-items: center; }
+.card-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }

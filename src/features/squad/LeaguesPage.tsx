@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { rpc, formatMoney } from '../../lib/catalog'
 import { errorMessage } from '../../lib/errors'
 import { SettingsForm, type Cfg } from './SettingsForm'
+import { Popup } from './Popup'
 
 type League = { id: string; name: string; status: string; initial_budget: number; roster_size: number; squads: number; max_players: number; is_owner: boolean; my_squad: string | null }
 
@@ -11,6 +12,7 @@ export function LeaguesPage() {
   const [leagues, setLeagues] = useState<League[] | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [popup, setPopup] = useState<'join' | 'create' | null>(null)
   const [code, setCode] = useState('')
   const [joinName, setJoinName] = useState('')
   const [name, setName] = useState('')
@@ -41,20 +43,30 @@ export function LeaguesPage() {
           </li>
         ))}
       </ul>
-      <form className="panel" onSubmit={join}>
-        <h2>Unirme con un código</h2>
-        <p className="muted">Pídele el código de 6 letras al creador de la liga.</p>
-        <label>Código <input value={code} maxLength={6} onChange={(e) => setCode(e.target.value.toUpperCase())} required /></label>
-        <label>Nombre de tu equipo <input value={joinName} maxLength={30} onChange={(e) => setJoinName(e.target.value)} required /></label>
-        <button disabled={busy}>Unirme y recibir plantilla</button>
-      </form>
-      <div className="panel">
-        <h2>Crear una liga</h2>
-        <p className="muted">Tú decides todas las reglas. Se crea con un código para invitar a tus amigos (hasta 5 ligas por persona).</p>
-        <label>Nombre de la liga <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} required /></label>
-        <label>Nombre de tu equipo <input value={squadName} maxLength={30} onChange={(e) => setSquadName(e.target.value)} required /></label>
-        <SettingsForm initial={{}} label="Crear liga y recibir plantilla" busy={busy || !name.trim() || !squadName.trim()} onSubmit={create} />
+      <div className="big-actions">
+        <button type="button" className="primary" onClick={() => { setError(''); setPopup('join') }}>Unirme a una liga</button>
+        <button type="button" onClick={() => { setError(''); setPopup('create') }}>Crear liga</button>
       </div>
+      {popup === 'join' && (
+        <Popup title="Unirme con un código" onClose={() => setPopup(null)}>
+          <form onSubmit={join}>
+            <p className="muted">Pídele el código de 6 letras al creador de la liga.</p>
+            {error && <p className="error" role="alert">{error}</p>}
+            <label>Código <input value={code} maxLength={6} autoFocus onChange={(e) => setCode(e.target.value.toUpperCase())} required /></label>
+            <label>Nombre de tu equipo <input value={joinName} maxLength={30} onChange={(e) => setJoinName(e.target.value)} required /></label>
+            <button disabled={busy}>Unirme y recibir plantilla</button>
+          </form>
+        </Popup>
+      )}
+      {popup === 'create' && (
+        <Popup title="Crear una liga" wide onClose={() => setPopup(null)}>
+          <p className="muted">Tú decides todas las reglas. Se crea con un código para invitar a tus amigos (hasta 5 ligas por persona).</p>
+          {error && <p className="error" role="alert">{error}</p>}
+          <label>Nombre de la liga <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} required /></label>
+          <label>Nombre de tu equipo <input value={squadName} maxLength={30} onChange={(e) => setSquadName(e.target.value)} required /></label>
+          <SettingsForm initial={{}} label="Crear liga y recibir plantilla" busy={busy || !name.trim() || !squadName.trim()} onSubmit={create} />
+        </Popup>
+      )}
     </section>
   )
 }

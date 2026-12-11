@@ -5,6 +5,7 @@ import { errorMessage } from '../../lib/errors'
 import { SquadView } from './SquadPage'
 import { SettingsForm } from './SettingsForm'
 import { useMarket, useNow, type MarketCtx } from '../market/useMarket'
+import { useTrades, type TradesCtx } from '../trades/useTrades'
 
 export type LeagueDetail = {
   league: { id: string; name: string; status: string; initial_budget: number; roster_size: number; invite_code: string | null; is_owner: boolean; cfg: Record<string, any> }
@@ -12,7 +13,7 @@ export type LeagueDetail = {
   members: { squad_id: string; squad_name: string; player: string; is_me: boolean; cards: number; team_value: number }[]
   cards_owned: number; cards_free: number
 }
-export type Ctx = { d: LeagueDetail; reload: () => void; market: MarketCtx; now: number }
+export type Ctx = { d: LeagueDetail; reload: () => void; market: MarketCtx; now: number; trades: TradesCtx }
 
 /** Marco de una liga: su propia zona con pestañas. */
 export function LeagueLayout() {
@@ -24,6 +25,8 @@ export function LeagueLayout() {
 
   const market = useMarket(id, Boolean(d?.my_squad))
   const now = useNow()
+  const trades = useTrades(id, Boolean(d?.my_squad))
+  const incoming = trades.list.filter((t) => t.status === 'pending' && t.direction === 'in').length
   const asked = useRef(new Set<string>())
   const st = market.s
   // Cuando una puja o el ciclo del mercado llegan a cero, se pide el estado: el servidor las cierra y reparte.
@@ -49,10 +52,10 @@ export function LeagueLayout() {
         <NavLink to="tecnicas">Técnicas</NavLink>
         <NavLink to="economia">Economía</NavLink>
         <NavLink to="clasificacion">Clasificación</NavLink>
-        <span className="tab-off" title="Fase 6">Intercambios</span>
+        <NavLink to="intercambios">{incoming > 0 && <span className="tab-badge" aria-label={`${incoming} propuestas`}>{incoming}</span>}Intercambios</NavLink>
         <span className="tab-off" title="Fase 7">Partidos</span>
       </nav>
-      <Outlet context={{ d, reload, market, now } satisfies Ctx} />
+      <Outlet context={{ d, reload, market, now, trades } satisfies Ctx} />
     </section>
   )
 }
