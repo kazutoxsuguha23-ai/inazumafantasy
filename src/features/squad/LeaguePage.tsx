@@ -29,6 +29,7 @@ export function LeagueLayout() {
         <NavLink to="" end>Resumen</NavLink>
         <NavLink to="equipo">Mi equipo</NavLink>
         <NavLink to="mercado">Mercado</NavLink>
+        <NavLink to="tecnicas">Técnicas</NavLink>
         <NavLink to="economia">Economía</NavLink>
         <span className="tab-off" title="Fase 5">Clasificación</span>
         <span className="tab-off" title="Fase 6">Intercambios</span>

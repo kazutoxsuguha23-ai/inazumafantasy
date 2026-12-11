@@ -73,11 +73,12 @@ test('una carta tiene un solo dueño por liga, y las cuentas no se mezclan', asy
   await assert.rejects(como(db, ana, 'update public.squads set budget = 999999999'), /permission denied/)
 })
 
-test('formaciones: al cambiarla, solo se quedan en el once los que encajan', async () => {
+test('formaciones: al cambiarla, los titulares se recolocan en huecos de su posición cuando es posible', async () => {
   await rpc(ana, 'set_formation', { p_squad: equipoAna, p_formation: '3-5-2' })
   const d = await detalle(ana, equipoAna)
   assert.equal(d.squad.formation, '3-5-2')
-  for (const c of d.cards.filter((x: Fila) => x.lineup_slot !== null)) assert.equal(c.position, d.slots[c.lineup_slot - 1].position)
+  assert.equal(d.cards.filter((x: Fila) => x.lineup_slot !== null).length, 11, 'los titulares siguen siendo 11')
+  assert.equal(d.squad.out_of_position_penalty, 10)
   await rpc(ana, 'auto_lineup', { p_squad: equipoAna })
   const e = await detalle(ana, equipoAna)
   assert.equal(e.cards.filter((c: Fila) => c.lineup_slot !== null).length, 11)
@@ -95,7 +96,11 @@ test('alineación manual: valida posición, repetidos y propiedad', async () => 
   const e = await detalle(ana, equipoAna)
   assert.equal(e.cards.find((c: Fila) => c.id === bueno[0]).lineup_slot, 1)
   const mal = [...bueno]; [mal[0], mal[1]] = [mal[1], mal[0]]
-  await assert.rejects(rpc(ana, 'set_lineup', { p_cards: mal, p_squad: equipoAna }), /posicion_incorrecta/)
+  await rpc(ana, 'set_lineup', { p_cards: mal, p_squad: equipoAna })   // un portero de defensa y viceversa: se permite
+  const fuera = await detalle(ana, equipoAna)
+  assert.equal(fuera.cards.find((c: Fila) => c.id === bueno[1]).lineup_slot, 1)
+  assert.notEqual(fuera.cards.find((c: Fila) => c.id === bueno[1]).position, fuera.slots[0].position, 'fuera de su posición')
+  await rpc(ana, 'set_lineup', { p_cards: bueno, p_squad: equipoAna })
   await assert.rejects(rpc(ana, 'set_lineup', { p_cards: [...bueno.slice(0, 10), bueno[1]], p_squad: equipoAna }), /carta_repetida/)
   await assert.rejects(rpc(ana, 'set_lineup', { p_cards: bueno.slice(0, 10), p_squad: equipoAna }), /alineacion_invalida/)
   const ajena = (await detalle(bea, equipoBea)).cards.find((c: Fila) => c.position === 'POR').id

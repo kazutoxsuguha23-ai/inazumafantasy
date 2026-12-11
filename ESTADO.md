@@ -7,7 +7,7 @@
 - Fase 2 confirmada por el usuario como funcionando.
 - Fase 3 (equipos, plantillas, alineaciones): entregada, pendiente de que el usuario ejecute 0003 y la pruebe.
 - Fase 3 confirmada por el usuario.
-- Fase 4 (economía y mercados): entregada, pendiente de que el usuario ejecute 0005 y la pruebe.
+- Fase 4 (economía y mercados): confirmada por el usuario; revisión con pujas, pestaña de técnicas y alineación libre entregada (0006).
 - Siguiente: Fase 5 (ligas multijugador). No empezar sin confirmación.
 
 ## Reglas acordadas
@@ -92,3 +92,14 @@
 - Frontend: src/features/market/{MarketPage,EconomyPage}.tsx; venta desde SquadView. Flujo .github/workflows/mercado-e-ingresos.yml (cada 15 min).
 - Tests: 67 (supabase/tests/mercado.test.ts nuevo).
 - Pendiente: ingresos atrasados no se acumulan; bonificaciones/penalizaciones; Fase 5 añade creación de ligas por usuarios y menú de ajustes.
+
+## Fase 4, revisión
+- Migración 0006: pujas (market_listings.auction_ends_at/top_bid/top_squad), place_bid, _settle_auctions, buy_card actualizado,
+  _market_refresh respeta pujas en curso, tipos de movimiento bid_hold/bid_release/auction_win, ajustes auction_minutes (15),
+  auction_min_percent (50), auction_min_raise (10000), out_of_position_penalty (10).
+- Bloqueo por liga (pg_advisory_xact_lock 'market:'+liga) en pujas, fichajes y cierres; el dinero pujado se retiene (escrow).
+- Si una puja ya vencida recibe una operación, se devuelve {ended:true} (no se lanza error) para que el cierre se guarde.
+- Alineación libre: set_lineup admite cualquier posición; set_formation recoloca con _refit_lineup; squad_detail.squad.out_of_position_penalty.
+  La resta de puntos por jugar fuera de posición se aplica en la Fase 7. Partidos simulados de equipos oficiales: cada jugador en su posición.
+- Frontend: pestaña Técnicas (TechMarketPage), useMarket.ts, arrastrar y soltar con punteros en SquadPage.tsx.
+- Tests: 77.

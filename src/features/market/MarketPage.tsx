@@ -1,65 +1,36 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { ELEMENTS, POSITIONS, TECH_TYPES, formatMoney, rpc } from '../../lib/catalog'
+import { ELEMENTS, POSITIONS, formatMoney, rpc } from '../../lib/catalog'
 import { errorMessage } from '../../lib/errors'
 import { useAuth } from '../auth/AuthProvider'
-import { supabase } from '../../lib/supabase'
 import { Portrait, RarityTag } from '../catalog/parts'
 import type { LeagueDetail } from '../squad/LeaguePage'
-
-type Offer = {
-  listing_id: string; price: number; card_id: number; name: string; image_url: string | null; position: string; element: string
-  game_code: string; team_main: string | null; rarity_id: string; rarity_name: string; rarity_color: string; value: number; rating: number
-}
-type TechOffer = { listing_id: string; price: number; id: string; name: string; type: string; element: string | null; power: number; owned: number }
-type State = {
-  enabled: boolean; next_refresh_at: string; squad_id: string; budget: number; sell_percent: number
-  roster: { count: number; min: number; max: number }; cards: Offer[]; techniques: TechOffer[]; cfg: Record<string, number | boolean>
-}
-
-function useCountdown(iso: string | undefined, onZero: () => void) {
-  const [left, setLeft] = useState(0)
-  useEffect(() => {
-    if (!iso) return
-    const calc = () => Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 1000))
-    setLeft(calc())
-    const t = setInterval(() => { const v = calc(); setLeft(v); if (v === 0) { clearInterval(t); onZero() } }, 1000)   // solo es la cuenta atrás visible
-    return () => clearInterval(t)
-  }, [iso, onZero])
-  const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = left % 60
-  return `${h} h ${String(m).padStart(2, '0')} min ${String(s).padStart(2, '0')} s`
-}
+import { clock, useMarket, useNow, type MarketState } from './useMarket'
 
 export function MarketPage() {
   const { d } = useOutletContext<{ d: LeagueDetail; reload: () => void }>()
   const league = d.league.id
   const { profile } = useAuth()
-  const [s, setS] = useState<State | null>(null)
-  const [error, setError] = useState('')
+  const { s, error, setError, live, load } = useMarket(league)
   const [notice, setNotice] = useState('')
-  const [live, setLive] = useState(false)
+  const [bids, setBids] = useState<Record<string, string>>({})
+  const now = useNow()
+  const asked = useRef(new Set<string>())
 
-  const load = useCallback(() => { rpc<State>('market_state', { p_league: league }).then(setS).catch((e) => setError(errorMessage(e))) }, [league])
-  useEffect(load, [load])
-
-  // Realtime: cualquier cambio en las ofertas de esta liga refresca el mercado sin recargar la página.
+  // Cuando una puja llega a cero se pide el estado: el servidor la cierra y reparte la carta.
   useEffect(() => {
-    const ch = supabase.channel(`mercado-${league}`)
-    for (const table of ['market_listings', 'technique_listings'])
-      ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `league_id=eq.${league}` }, () => load())
-    ch.subscribe((status) => setLive(status === 'SUBSCRIBED'))
-    const onVisible = () => { if (document.visibilityState === 'visible') load() }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => { document.removeEventListener('visibilitychange', onVisible); void supabase.removeChannel(ch) }
-  }, [league, load])
-  // Solo si Realtime no está conectado, se consulta de vez en cuando como red de seguridad.
-  useEffect(() => { if (live) return; const t = setInterval(load, 20000); return () => clearInterval(t) }, [live, load])
+    if (!s) return
+    const due = s.cards.filter((o) => o.auction && new Date(o.auction.ends_at).getTime() <= now && !asked.current.has(o.listing_id))
+    if (due.length) { due.forEach((o) => asked.current.add(o.listing_id)); setTimeout(load, 1500) }
+    if (new Date(s.next_refresh_at).getTime() <= now && !asked.current.has('refresh:' + s.next_refresh_at)) { asked.current.add('refresh:' + s.next_refresh_at); setTimeout(load, 1500) }
+  }, [now, s, load])
 
-  const countdown = useCountdown(s?.next_refresh_at, load)
-
-  async function buy(fn: 'buy_card' | 'buy_technique', id: string, label: string) {
+  async function act(label: string, fn: string, args: Record<string, unknown>) {
     setError(''); setNotice('')
-    try { await rpc(fn, { p_listing: id }); setNotice(`Has fichado: ${label}.`) } catch (e) { setError(errorMessage(e)) }
+    try {
+      const r = await rpc<{ ended?: boolean }>(fn, args)
+      setNotice(r?.ended ? 'Esa puja ya había terminado; mira el resultado en tu equipo y en Economía.' : label)
+    } catch (e) { setError(errorMessage(e)) }
     load()
   }
 
@@ -69,38 +40,48 @@ export function MarketPage() {
       <div className="panel valuation">
         <div><span className="muted">Tu caja</span><strong>{formatMoney(s.budget)}</strong></div>
         <div><span className="muted">Plantilla</span><strong>{s.roster.count} / {s.roster.max}</strong></div>
-        <div><span className="muted">Próxima renovación</span><strong>{s.enabled ? countdown : 'Mercado cerrado'}</strong></div>
+        <div><span className="muted">Próxima renovación</span><strong>{s.enabled ? clock(new Date(s.next_refresh_at).getTime() - now) : 'Mercado cerrado'}</strong></div>
         <div><span className="muted">Sincronización</span><strong>{live ? 'En directo' : 'Reconectando…'}</strong></div>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       {notice && <p className="ok" role="status">{notice}</p>}
 
       <h2>Jugadores en venta</h2>
+      <p className="muted">Puedes pagar el precio completo («Fichar ya») o abrir una puja de {String(s.cfg.auction_minutes)} minutos: puja cualquier participante y gana quien más ofrezca al terminar. El dinero de tu puja queda retenido y se te devuelve si te superan.</p>
       {s.cards.length === 0 && <p className="muted">No queda ningún jugador en el mercado. Espera a la próxima renovación.</p>}
       <ul className="market-grid">
-        {s.cards.map((o) => (
-          <li key={o.listing_id} className="market-card" style={{ borderColor: o.rarity_color }}>
-            <Portrait url={o.image_url} name={o.name} element={o.element} />
-            <strong>{o.name}</strong>
-            <RarityTag rarity={{ name: o.rarity_name, color: o.rarity_color }} />
-            <span className="muted">{POSITIONS[o.position]} · {ELEMENTS[o.element]} · {o.game_code}{o.team_main ? ` · ${o.team_main}` : ''}</span>
-            <span className="muted">Valoración {o.rating}</span>
-            <button type="button" disabled={!s.enabled || o.price > s.budget} onClick={() => buy('buy_card', o.listing_id, o.name)}>Fichar · {formatMoney(o.price)}</button>
-          </li>
-        ))}
+        {s.cards.map((o) => {
+          const a = o.auction
+          const left = a ? new Date(a.ends_at).getTime() - now : 0
+          const amount = bids[o.listing_id] ?? String(o.min_bid)
+          const submit = (e: FormEvent) => { e.preventDefault(); void act(a ? 'Puja enviada.' : 'Puja abierta.', 'place_bid', { p_listing: o.listing_id, p_amount: Number(amount) }) }
+          return (
+            <li key={o.listing_id} className="market-card" style={{ borderColor: o.rarity_color }}>
+              <Portrait url={o.image_url} name={o.name} element={o.element} />
+              <strong>{o.name}</strong>
+              <RarityTag rarity={{ name: o.rarity_name, color: o.rarity_color }} />
+              <span className="muted">{POSITIONS[o.position]} · {ELEMENTS[o.element]} · {o.game_code}{o.team_main ? ` · ${o.team_main}` : ''}</span>
+              <span className="muted">Valoración {o.rating}</span>
+              {a && (
+                <div className="auction" role="group" aria-label={`Puja por ${o.name}`}>
+                  <strong>Puja: {formatMoney(a.top_bid)}</strong>
+                  <span className="muted">{a.top_is_me ? 'Vas ganando tú' : `Lidera ${a.top_name ?? 'alguien'}`} · {left > 0 ? clock(left) : 'cerrando…'}</span>
+                </div>
+              )}
+              {!(a && a.top_is_me) && (
+                <form className="bid-form" onSubmit={submit}>
+                  <input type="number" min={o.min_bid} step={10000} value={amount} aria-label={`Importe de la puja por ${o.name}`}
+                    onChange={(e) => setBids({ ...bids, [o.listing_id]: e.target.value })} />
+                  <button disabled={!s.enabled || Number(amount) > s.budget}>{a ? 'Pujar' : 'Abrir puja'}</button>
+                </form>
+              )}
+              <button type="button" disabled={!s.enabled || o.price > s.budget + (a?.top_is_me ? a.top_bid : 0)}
+                onClick={() => act(`Has fichado: ${o.name}.`, 'buy_card', { p_listing: o.listing_id })}>Fichar ya · {formatMoney(o.price)}</button>
+            </li>
+          )
+        })}
       </ul>
-
-      <h2>Técnicas en venta</h2>
-      {s.techniques.length === 0 && <p className="muted">No hay técnicas a la venta ahora mismo.</p>}
-      <ul className="list">
-        {s.techniques.map((t) => (
-          <li key={t.listing_id} className="card-row">
-            <div><strong>{t.name}</strong> <span className="muted">{TECH_TYPES[t.type]}{t.element ? ` · ${ELEMENTS[t.element]}` : ''} · potencia {t.power}{t.owned ? ` · tienes ${t.owned}` : ''}</span></div>
-            <button type="button" disabled={!s.enabled || t.price > s.budget} onClick={() => buy('buy_technique', t.listing_id, t.name)}>Comprar · {formatMoney(t.price)}</button>
-          </li>
-        ))}
-      </ul>
-      <p className="muted">Cada oferta es única: el primero que la compre se la lleva. Puedes vender jugadores desde su ficha en «Mi equipo» y recuperas el {s.sell_percent} % de su valor.</p>
+      <p className="muted">Puja mínima para abrir: {String(s.cfg.auction_min_percent)} % del precio. Cada puja siguiente debe superar la anterior en al menos {formatMoney(Number(s.cfg.auction_min_raise))}. Puedes vender jugadores desde su ficha en «Mi equipo» y recuperas el {s.sell_percent} % de su valor.</p>
 
       {profile?.role === 'admin' && <AdminBox league={league} s={s} onDone={load} />}
     </>
@@ -109,11 +90,12 @@ export function MarketPage() {
 
 const FIELDS: [string, string][] = [
   ['market_size', 'Jugadores en el mercado'], ['tech_market_size', 'Técnicas en el mercado'], ['market_cycle_hours', 'Horas por ciclo'],
+  ['auction_minutes', 'Minutos de cada puja'], ['auction_min_percent', '% mínimo para abrir puja'], ['auction_min_raise', 'Subida mínima entre pujas'],
   ['market_markup_percent', '% del valor como precio'], ['sell_percent', '% recuperado al vender'], ['income_percent', '% de ingreso diario'],
-  ['income_hour_utc', 'Hora del ingreso (UTC)'], ['max_cash', 'Límite de caja (0 = sin límite)'],
+  ['income_hour_utc', 'Hora del ingreso (UTC)'], ['max_cash', 'Límite de caja (0 = sin límite)'], ['out_of_position_penalty', 'Puntos menos fuera de posición'],
 ]
 
-function AdminBox({ league, s, onDone }: { league: string; s: State; onDone: () => void }) {
+function AdminBox({ league, s, onDone }: { league: string; s: MarketState; onDone: () => void }) {
   const [vals, setVals] = useState<Record<string, string>>({})
   const [enabled, setEnabled] = useState(Boolean(s.cfg.market_enabled))
   const [msg, setMsg] = useState('')

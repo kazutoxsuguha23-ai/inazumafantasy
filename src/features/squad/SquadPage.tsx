@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ELEMENTS, POSITIONS, STATS, TECH_TYPES, formatMoney, rpc } from '../../lib/catalog'
 import { errorMessage } from '../../lib/errors'
 import { Portrait, RarityTag } from '../catalog/parts'
@@ -13,11 +13,39 @@ type Card = {
 }
 type Stock = { id: string; name: string; type: string; element: string | null; power: number; quantity: number }
 type Detail = {
-  squad: { id: string; name: string; league_name: string; budget: number; formation: string }
+  squad: { id: string; name: string; league_name: string; budget: number; formation: string; out_of_position_penalty: number }
   formations: { code: string }[]
   slots: { slot: number; position: string }[]
   cards: Card[]; stock: Stock[]
   valuation: { cards_value: number; budget: number; total: number }
+}
+
+/** Arrastrar y soltar con puntero (ratón y táctil). Un toque sin mover sigue siendo un clic. */
+function useDrag(onDrop: (cardId: string, target: string) => void) {
+  const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null)
+  const [hover, setHover] = useState<string | null>(null)
+  const justDragged = useRef(false)
+  const target = (x: number, y: number) => (document.elementFromPoint(x, y)?.closest('[data-drop]') as HTMLElement | null)?.dataset.drop ?? null
+  const start = (e: React.PointerEvent, id: string) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    const sx = e.clientX, sy = e.clientY
+    let moved = false
+    const move = (ev: PointerEvent) => {
+      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return
+      moved = true
+      setDrag({ id, x: ev.clientX, y: ev.clientY }); setHover(target(ev.clientX, ev.clientY))
+    }
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up)
+      setDrag(null); setHover(null)
+      if (!moved) return
+      justDragged.current = true; setTimeout(() => { justDragged.current = false }, 0)
+      const t = ev.type === 'pointercancel' ? null : target(ev.clientX, ev.clientY)
+      if (t) onDrop(id, t)
+    }
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up)
+  }
+  return { drag, hover, start, justDragged }
 }
 
 export function SquadView({ id }: { id: string }) {
@@ -39,6 +67,8 @@ export function SquadView({ id }: { id: string }) {
     try { await rpc(fn, args); load() } catch (e) { setError(errorMessage(e)) }
   }
   const bySlot = useMemo(() => new Map(d?.cards.filter((c) => c.lineup_slot).map((c) => [c.lineup_slot!, c])), [d])
+  const dropRef = useRef<(cardId: string, target: string) => void>(() => {})
+  const { drag, hover, start, justDragged } = useDrag((cardId, target) => dropRef.current(cardId, target))   // los ganchos van antes de cualquier return
   if (!d) return error ? <p className="error" role="alert">{error}</p> : <p>Cargando…</p>
 
   const card = d.cards.find((c) => c.id === open) ?? null
@@ -46,6 +76,35 @@ export function SquadView({ id }: { id: string }) {
   const rows = ['DEL', 'MED', 'DEF', 'POR'].map((pos) => d.slots.filter((s) => s.position === pos))
   const lineup = () => d.slots.map((s) => bySlot.get(s.slot)?.id ?? null)
   const setLineup = (next: (string | null)[]) => act('set_lineup', { p_squad: id, p_cards: next })
+
+  // Soltar un jugador en un hueco (intercambia con quien esté) o en el banquillo.
+  const moveCard = (cardId: string, target: string) => {
+    const cur = lineup(); const from = cur.indexOf(cardId)
+    if (target === 'bench') { if (from >= 0) { cur[from] = null; void setLineup(cur) } return }
+    const slot = Number(target.replace('slot:', '')) - 1
+    if (cur[slot] === cardId) return
+    const displaced = cur[slot]
+    if (from >= 0) cur[from] = displaced
+    cur[slot] = cardId
+    void setLineup(cur)
+  }
+  dropRef.current = moveCard
+  const dragged = drag ? d.cards.find((c) => c.id === drag.id) : null
+  const penalty = d.squad.out_of_position_penalty
+  const token = (c: Card, slotPos?: string) => {
+    const out = !!slotPos && slotPos !== c.position
+    return (
+      <button type="button" className={`token${out ? ' out' : ''}${drag?.id === c.id ? ' dragging' : ''}`}
+        onPointerDown={(e) => start(e, c.id)} onClick={() => { if (!justDragged.current) setOpen(c.id) }}
+        title={out ? `Fuera de su posición: resta ${penalty} puntos por partido` : undefined}
+        aria-label={`${c.name}, ${POSITIONS[c.position]}${out ? `, jugando de ${POSITIONS[slotPos!]} (fuera de posición)` : ''}`}>
+        <span className="token-face" style={{ borderColor: out ? '#ff5d73' : c.rarity_color }}><Portrait url={c.image_url} name={c.name} element={c.element} /></span>
+        <span className="token-pos">{c.position}</span>
+        {out && <span className="token-out">en {slotPos}</span>}
+        <span className="token-name">{c.name}</span>
+      </button>
+    )
+  }
 
   return (
     <>
@@ -78,40 +137,33 @@ export function SquadView({ id }: { id: string }) {
         </svg>
         {rows.map((row, i) => (
           <div className="pitch-row" key={i}>
-            {row.map((s) => {
-              const c = bySlot.get(s.slot)
-              return c ? (
-                <button key={s.slot} type="button" className="token" onClick={() => setOpen(c.id)} aria-label={`${c.name}, ${POSITIONS[c.position]}`}>
-                  <span className="token-face" style={{ borderColor: c.rarity_color }}><Portrait url={c.image_url} name={c.name} element={c.element} /></span>
-                  <span className="token-pos">{c.position}</span>
-                  <span className="token-name">{c.name}</span>
-                </button>
-              ) : (
-                <div key={s.slot} className="token empty"><span className="token-face" /><span className="token-pos">{s.position}</span><span className="token-name">vacío</span></div>
+            {row.map((sl) => {
+              const c = bySlot.get(sl.slot)
+              return (
+                <div key={sl.slot} data-drop={`slot:${sl.slot}`} className={`slot-zone${hover === `slot:${sl.slot}` ? ' over' : ''}`}>
+                  {c ? token(c, sl.position) : <div className="token empty"><span className="token-face" /><span className="token-pos">{sl.position}</span><span className="token-name">vacío</span></div>}
+                </div>
               )
             })}
           </div>
         ))}
       </div>
+      <p className="muted">Arrastra a los jugadores entre el banquillo y el campo, o de un hueco a otro. Puedes ponerlos en cualquier posición, pero fuera de la suya restan {penalty} puntos por partido.</p>
 
       <h2>Banquillo ({bench.length})</h2>
-      <div className="bench">
-        {bench.map((c) => (
-          <button key={c.id} type="button" className="token" onClick={() => setOpen(c.id)} aria-label={`${c.name}, ${POSITIONS[c.position]}, banquillo`}>
-            <span className="token-face" style={{ borderColor: c.rarity_color }}><Portrait url={c.image_url} name={c.name} element={c.element} /></span>
-            <span className="token-pos">{c.position}</span>
-            <span className="token-name">{c.name}</span>
-          </button>
-        ))}
+      <div className={`bench${hover === 'bench' ? ' over' : ''}`} data-drop="bench">
+        {bench.map((c) => <div key={c.id}>{token(c)}</div>)}
         {bench.length === 0 && <p className="muted">Todos tus jugadores están en el once.</p>}
       </div>
 
       <h2>Técnicas en el almacén</h2>
-      {d.stock.length === 0 ? <p className="muted">No tienes técnicas sueltas. Se comprarán en el mercado de técnicas (Fase 4).</p> : (
+      {d.stock.length === 0 ? <p className="muted">No tienes técnicas sueltas. Puedes comprarlas en la pestaña «Técnicas» de la liga.</p> : (
         <ul className="list">{d.stock.map((t) => (
           <li key={t.id} className="card-row"><strong>{t.name}</strong> <span className="muted">{TECH_TYPES[t.type]} · potencia {t.power} · ×{t.quantity}</span></li>
         ))}</ul>
       )}
+
+      {drag && dragged && <div className="drag-ghost" style={{ left: drag.x, top: drag.y }}><Portrait url={dragged.image_url} name={dragged.name} element={dragged.element} /></div>}
 
       {card && (
         <div className="modal-back" onClick={() => setOpen(null)}>
@@ -134,12 +186,17 @@ function CardSummary({ card, stock, d, lineup, onLineup, onSell, onTeach, onForg
   onLineup: (next: (string | null)[]) => void; onTeach: (slot: number, tech: string) => void; onForget: (slot: number) => void
 }) {
   const [slot, setSlot] = useState(1)
+  const [target, setTarget] = useState(card.lineup_slot ?? 1)
   const usable = stock.filter((t) => card.learnable_ids.includes(t.id) && !card.techniques.some((x) => x.id === t.id))
-  const slotsOfPos = d.slots.filter((s) => s.position === card.position).map((s) => s.slot)
   const byId = new Map(d.cards.map((c) => [c.id, c]))
 
   // Poner a esta carta en un hueco de su posición (sustituye a quien estuviera ahí) o sacarla del once.
-  const placeAt = (n: number) => { const next = [...lineup]; const from = next.indexOf(card.id); if (from >= 0) next[from] = null; next[n - 1] = card.id; onLineup(next) }
+  const placeAt = (n: number) => {
+    const next = [...lineup]; const from = next.indexOf(card.id); const displaced = next[n - 1]
+    if (displaced === card.id) return
+    if (from >= 0) next[from] = displaced
+    next[n - 1] = card.id; onLineup(next)
+  }
   const remove = () => onLineup(lineup.map((x) => (x === card.id ? null : x)))
 
   return (
@@ -158,18 +215,19 @@ function CardSummary({ card, stock, d, lineup, onLineup, onSell, onTeach, onForg
       <p className="muted">Partidos {card.stats_played.matches} · goles {card.stats_played.goals} · asistencias {card.stats_played.assists} · paradas {card.stats_played.saves} · puntos {card.stats_played.fantasy_points}</p>
 
       <h3>Alineación</h3>
-      {card.lineup_slot ? (
-        <div className="toolbar">
-          <span>Titular ({card.position}).</span>
-          <button type="button" onClick={remove}>Mandar al banquillo</button>
-        </div>
-      ) : <p className="muted">En el banquillo. Elige a quién sustituye:</p>}
       <div className="toolbar">
-        {slotsOfPos.filter((n) => n !== card.lineup_slot).map((n) => {
-          const who = lineup[n - 1] ? byId.get(lineup[n - 1]!) : null
-          return <button key={n} type="button" onClick={() => placeAt(n)}>{who ? `Cambiar por ${who.name}` : `Ocupar hueco libre (${card.position})`}</button>
-        })}
-        {slotsOfPos.length === 0 && <span className="muted">La formación actual no tiene huecos de esta posición.</span>}
+        {card.lineup_slot && <span>Titular en {d.slots[card.lineup_slot - 1].position}{d.slots[card.lineup_slot - 1].position !== card.position ? ` (fuera de posición: −${d.squad.out_of_position_penalty} puntos)` : ''}.</span>}
+        {!card.lineup_slot && <span className="muted">En el banquillo.</span>}
+        <label>Hueco
+          <select value={target} onChange={(e) => setTarget(Number(e.target.value))}>
+            {d.slots.map((sl) => {
+              const who = lineup[sl.slot - 1] ? byId.get(lineup[sl.slot - 1]!) : null
+              return <option key={sl.slot} value={sl.slot}>{sl.slot}. {sl.position}{who ? ` · ${who.name}` : ' · libre'}</option>
+            })}
+          </select>
+        </label>
+        <button type="button" onClick={() => placeAt(target)}>Colocar aquí</button>
+        {card.lineup_slot && <button type="button" onClick={remove}>Mandar al banquillo</button>}
       </div>
 
       <h3>Técnicas (4 huecos)</h3>

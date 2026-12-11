@@ -8,7 +8,7 @@ type Row = { id: number; kind: string; amount: number; balance_after: number; no
 type History = { budget: number; income_percent: number; team_value: number; rows: Row[] }
 const KINDS: Record<string, string> = {
   initial: 'Presupuesto inicial', purchase_card: 'Fichaje', sale_card: 'Venta', purchase_technique: 'Técnica comprada',
-  daily_income: 'Ingreso diario', adjustment: 'Ajuste',
+  daily_income: 'Ingreso diario', adjustment: 'Ajuste', bid_hold: 'Puja (dinero retenido)', bid_release: 'Puja devuelta', auction_win: 'Puja ganada',
 }
 
 export function EconomyPage() {

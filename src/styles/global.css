@@ -134,3 +134,15 @@ select + .meta, .card .meta { margin: .5rem 0 0; }
 .pos { color: #5fd38d; } .neg { color: #ff7d8d; } .ok { color: #5fd38d; } button.danger { border-color: #ff5d73; color: #ff8f9f; }
 .stat-grid label, .stat-grid input { min-width: 0; max-width: 100%; box-sizing: border-box; } .stat-grid input { width: 100%; }
 ul.list { list-style: none; padding: 0; } .panel > label > input[type=checkbox] { width: auto; display: inline; margin-right: 6px; }
+.auction { display: flex; flex-direction: column; background: rgba(255,213,74,.1); border-radius: 8px; padding: 4px 8px; align-self: stretch; }
+.bid-form { display: flex; gap: 6px; align-self: stretch; } .bid-form input { flex: 1; min-width: 0; box-sizing: border-box; }
+/* Arrastrar y soltar */
+.token { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.token.dragging { opacity: .35; }
+.token.out .token-pos { background: #ff5d73; color: #111; }
+.token-out { font-size: .6rem; color: #ffd6dc; background: rgba(120,0,20,.7); border-radius: 4px; padding: 0 4px; }
+.slot-zone { border-radius: 10px; padding: 2px; border: 2px dashed transparent; }
+.slot-zone.over, .bench.over { border-color: #ffd54a; background: rgba(255,213,74,.15); }
+.bench { border: 2px dashed transparent; min-height: 90px; }
+.drag-ghost { position: fixed; z-index: 100; width: 56px; height: 56px; transform: translate(-50%, -50%); pointer-events: none; opacity: .9; }
+.drag-ghost .portrait { width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 4px 14px rgba(0,0,0,.6); }

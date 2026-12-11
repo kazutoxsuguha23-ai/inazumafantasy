@@ -37,6 +37,10 @@ const MESSAGES: Record<string, string> = {
   saldo_insuficiente: 'No tienes dinero suficiente.',
   plantilla_llena: 'Tu plantilla ya está llena.',
   plantilla_minima: 'No puedes vender: tu plantilla no puede quedarse con menos jugadores.',
+  puja_baja: 'Tu puja es demasiado baja: debe llegar al mínimo indicado.',
+  usa_fichar: 'Esa cantidad iguala el precio: usa «Fichar ya».',
+  puja_invalida: 'Esa puja no es válida.',
+  ya_eres_el_mejor: 'Ya eres el mejor postor de esta puja.',
   mercado_cerrado: 'El mercado está cerrado en esta liga.',
   usuario_no_existe: 'Ese usuario ya no existe.',
 }
