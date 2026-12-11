@@ -161,3 +161,10 @@ ul.list { list-style: none; padding: 0; } .panel > label > input[type=checkbox] 
 .note.unread { background: rgba(255,213,74,.1); } .note.unread strong::before { content: '● '; color: #ff5d73; }
 .note em { font-size: .75rem; opacity: .6; font-style: normal; }
 .bid-form { flex-direction: column; } .bid-form input { width: 100%; }
+.invite { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.invite .code { font-size: 1.6rem; letter-spacing: .25em; font-family: ui-monospace, monospace; }
+.settings-form fieldset { border: 1px solid var(--border, #ccc4); border-radius: 8px; margin: 0 0 .75rem; padding: .5rem .75rem; }
+.settings-form legend { font-weight: 600; padding: 0 .25rem; }
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid #8884; }
+.table tr.me { font-weight: 600; background: #8881; }

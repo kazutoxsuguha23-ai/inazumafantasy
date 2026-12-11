@@ -111,3 +111,10 @@
   (pujas abiertas donde no vas ganando), OfferCard compartido, useMarket elevado a LeagueLayout (contexto del marco de liga).
 - Mercado muestra solo lo no pujado; las pujas viven en su pestaña.
 - Tests: 83. Pendiente: Fase 6 reutiliza la campana para intercambios; Fase 10 pule el diseño.
+
+## Fase 5: ligas multijugador (hecha)
+- Migración 0008: invite_code y join_mode en leagues; _apply_settings (validación única), create_league, join_league, league_update_settings,
+  league_regenerate_code, league_set_status, league_kick, league_leave, league_delete, league_standings; open_leagues y league_detail ampliadas.
+- Frontend: LeaguesPage (mis ligas, unirse, crear), SettingsForm (menú de reglas), Resumen con código y gestión, pestaña Clasificación.
+- Tests: 91 (ligas.test.ts nuevo). e2e navegador con 2 usuarios OK.
+- Pendiente (Fase 6): intercambios; Fase 7: puntos reales en la clasificación y uso de season_matchdays.

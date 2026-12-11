@@ -27,6 +27,7 @@ before(async () => {
   for (const [u, n] of [[ana, 'Ana FC'], [bea, 'Bea FC']] as const) await rpc(u, 'create_squad', { p_league: liga, p_name: n })
   await rpc(cris, 'create_squad', { p_league: liga2, p_name: 'Cris FC' })
   await rpc(ana, 'market_state', { p_league: liga })
+  for (const u of [ana, bea, cris]) await rpc(u, 'mark_notifications_read')
 })
 
 test('abrir una puja avisa a los demás participantes de esa liga, no a quien la abre ni a otras ligas', async () => {
