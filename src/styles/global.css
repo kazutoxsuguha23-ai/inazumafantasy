@@ -146,3 +146,18 @@ ul.list { list-style: none; padding: 0; } .panel > label > input[type=checkbox] 
 .bench { border: 2px dashed transparent; min-height: 90px; }
 .drag-ghost { position: fixed; z-index: 100; width: 56px; height: 56px; transform: translate(-50%, -50%); pointer-events: none; opacity: .9; }
 .drag-ghost .portrait { width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 4px 14px rgba(0,0,0,.6); }
+
+/* ===== Notificaciones y pestaña de pujas ===== */
+.tabs a { position: relative; }
+.tab-badge { position: absolute; top: -2px; left: -2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #ff5d73; color: #fff; font-size: .7rem; font-weight: 700; line-height: 18px; text-align: center; box-sizing: border-box; }
+.bell { position: relative; }
+.bell-btn { position: relative; width: 38px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.bell-count { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #ff5d73; color: #fff; font-size: .7rem; font-weight: 700; line-height: 18px; box-sizing: border-box; }
+.bell-panel { position: absolute; right: 0; top: calc(100% + 8px); width: min(360px, 92vw); max-height: 70vh; overflow-y: auto; z-index: 60; background: var(--panel, #161b2b); border: 1px solid var(--line, #3a3f4b); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.bell-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line, #3a3f4b); }
+.bell-panel ul { list-style: none; margin: 0; padding: 0; }
+.bell-empty { padding: 12px; }
+.note { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line, #3a3f4b); border-radius: 0; background: none; padding: 10px 12px; font-weight: 400; }
+.note.unread { background: rgba(255,213,74,.1); } .note.unread strong::before { content: '● '; color: #ff5d73; }
+.note em { font-size: .75rem; opacity: .6; font-style: normal; }
+.bid-form { flex-direction: column; } .bid-form input { width: 100%; }

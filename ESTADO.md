@@ -103,3 +103,11 @@
   La resta de puntos por jugar fuera de posición se aplica en la Fase 7. Partidos simulados de equipos oficiales: cada jugador en su posición.
 - Frontend: pestaña Técnicas (TechMarketPage), useMarket.ts, arrastrar y soltar con punteros en SquadPage.tsx.
 - Tests: 77.
+
+## Fase 4, ampliación: notificaciones y pestaña Pujas
+- Migración 0007: tabla notifications (RLS: cada usuario lee las suyas; Realtime), _notify/_notify_league, my_notifications, mark_notifications_read;
+  place_bid, _settle_auctions y buy_card emiten avisos (auction_opened, outbid, auction_won, auction_refund, auction_closed).
+- Frontend: campana en la barra superior (src/features/notifications/NotificationsBell.tsx), pestaña Pujas (PujasPage) con insignia
+  (pujas abiertas donde no vas ganando), OfferCard compartido, useMarket elevado a LeagueLayout (contexto del marco de liga).
+- Mercado muestra solo lo no pujado; las pujas viven en su pestaña.
+- Tests: 83. Pendiente: Fase 6 reutiliza la campana para intercambios; Fase 10 pule el diseño.

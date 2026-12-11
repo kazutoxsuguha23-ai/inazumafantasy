@@ -16,13 +16,14 @@ export type MarketState = {
 }
 
 /** Estado del mercado de una liga, sincronizado por Supabase Realtime (con consulta periódica solo si Realtime no conecta). */
-export function useMarket(league: string) {
+export function useMarket(league: string, enabled = true) {
   const [s, setS] = useState<MarketState | null>(null)
   const [error, setError] = useState('')
   const [live, setLive] = useState(false)
-  const load = useCallback(() => { rpc<MarketState>('market_state', { p_league: league }).then(setS).catch((e) => setError(errorMessage(e))) }, [league])
+  const load = useCallback(() => { if (!enabled) return; rpc<MarketState>('market_state', { p_league: league }).then(setS).catch((e) => setError(errorMessage(e))) }, [league, enabled])
   useEffect(load, [load])
   useEffect(() => {
+    if (!enabled) return
     const ch = supabase.channel(`mercado-${league}`)
     for (const table of ['market_listings', 'technique_listings'])
       ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `league_id=eq.${league}` }, () => load())
@@ -30,8 +31,8 @@ export function useMarket(league: string) {
     const onVisible = () => { if (document.visibilityState === 'visible') load() }
     document.addEventListener('visibilitychange', onVisible)
     return () => { document.removeEventListener('visibilitychange', onVisible); void supabase.removeChannel(ch) }
-  }, [league, load])
-  useEffect(() => { if (live) return; const t = setInterval(load, 20000); return () => clearInterval(t) }, [live, load])
+  }, [league, load, enabled])
+  useEffect(() => { if (live || !enabled) return; const t = setInterval(load, 20000); return () => clearInterval(t) }, [live, load, enabled])
   return { s, error, setError, live, load }
 }
 
@@ -46,3 +47,5 @@ export function clock(ms: number) {
   const t = Math.max(0, Math.round(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60
   return h > 0 ? `${h} h ${String(m).padStart(2, '0')} min` : `${m}:${String(s).padStart(2, '0')}`
 }
+
+export type MarketCtx = ReturnType<typeof useMarket>

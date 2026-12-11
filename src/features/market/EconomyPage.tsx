@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { formatMoney, rpc } from '../../lib/catalog'
 import { errorMessage } from '../../lib/errors'
-import type { LeagueDetail } from '../squad/LeaguePage'
+import type { Ctx } from '../squad/LeaguePage'
 
 type Row = { id: number; kind: string; amount: number; balance_after: number; note: string | null; created_at: string; card_name: string | null; technique_name: string | null }
 type History = { budget: number; income_percent: number; team_value: number; rows: Row[] }
@@ -12,7 +12,7 @@ const KINDS: Record<string, string> = {
 }
 
 export function EconomyPage() {
-  const { d } = useOutletContext<{ d: LeagueDetail }>()
+  const { d } = useOutletContext<Ctx>()
   const [h, setH] = useState<History | null>(null)
   const [error, setError] = useState('')
   useEffect(() => { rpc<History>('economy_history', { p_league: d.league.id, p_limit: 100 }).then(setH).catch((e) => setError(errorMessage(e))) }, [d.league.id])

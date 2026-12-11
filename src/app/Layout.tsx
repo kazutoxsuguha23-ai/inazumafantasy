@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthProvider'
+import { NotificationsBell } from '../features/notifications/NotificationsBell'
 
 export function Layout() {
   const { profile, signOut } = useAuth()
@@ -18,6 +19,7 @@ export function Layout() {
         </nav>
       </aside>
       <header className="topbar">
+        {profile && <NotificationsBell userId={profile.id} />}
         <span>{profile?.display_name}{profile?.role === 'admin' && <em className="badge">Admin</em>}</span>
         <button type="button" onClick={signOut}>Cerrar sesión</button>
       </header>

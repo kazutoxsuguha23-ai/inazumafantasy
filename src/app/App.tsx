@@ -11,6 +11,7 @@ import { TechniquesPage } from '../features/catalog/TechniquesPage'
 import { LeaguesPage } from '../features/squad/LeaguesPage'
 import { LeagueLayout, LeagueSummary, LeagueTeam } from '../features/squad/LeaguePage'
 import { MarketPage } from '../features/market/MarketPage'
+import { PujasPage } from '../features/market/PujasPage'
 import { TechMarketPage } from '../features/market/TechMarketPage'
 import { EconomyPage } from '../features/market/EconomyPage'
 import { Layout } from './Layout'
@@ -29,6 +30,7 @@ export function App() {
           <Route index element={<LeagueSummary />} />
           <Route path="equipo" element={<LeagueTeam />} />
           <Route path="mercado" element={<MarketPage />} />
+          <Route path="pujas" element={<PujasPage />} />
           <Route path="tecnicas" element={<TechMarketPage />} />
           <Route path="economia" element={<EconomyPage />} />
         </Route>

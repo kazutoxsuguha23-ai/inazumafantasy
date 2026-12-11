@@ -2,15 +2,14 @@ import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { ELEMENTS, TECH_TYPES, formatMoney, rpc } from '../../lib/catalog'
 import { errorMessage } from '../../lib/errors'
-import type { LeagueDetail } from '../squad/LeaguePage'
-import { clock, useMarket, useNow } from './useMarket'
+import type { Ctx } from '../squad/LeaguePage'
+import { clock } from './useMarket'
 
 /** Mercado de técnicas: pestaña aparte. Cada oferta es única; el primero que la compra se la lleva. */
 export function TechMarketPage() {
-  const { d } = useOutletContext<{ d: LeagueDetail; reload: () => void }>()
-  const { s, error, setError, live, load } = useMarket(d.league.id)
+  const { market, now } = useOutletContext<Ctx>()
+  const { s, error, setError, live, load } = market
   const [notice, setNotice] = useState('')
-  const now = useNow()
 
   async function buy(id: string, name: string) {
     setError(''); setNotice('')

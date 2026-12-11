@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useOutletContext, useParams } from 'react-router-dom'
 import { formatMoney, rpc } from '../../lib/catalog'
 import { errorMessage } from '../../lib/errors'
 import { SquadView } from './SquadPage'
+import { useMarket, useNow, type MarketCtx } from '../market/useMarket'
 
 export type LeagueDetail = {
   league: { id: string; name: string; status: string; initial_budget: number; roster_size: number }
@@ -10,7 +11,7 @@ export type LeagueDetail = {
   members: { squad_name: string; player: string; is_me: boolean; cards: number; team_value: number }[]
   cards_owned: number; cards_free: number
 }
-type Ctx = { d: LeagueDetail; reload: () => void }
+export type Ctx = { d: LeagueDetail; reload: () => void; market: MarketCtx; now: number }
 
 /** Marco de una liga: su propia zona con pestañas. */
 export function LeagueLayout() {
@@ -19,6 +20,20 @@ export function LeagueLayout() {
   const [error, setError] = useState('')
   const reload = useCallback(() => { rpc<LeagueDetail>('league_detail', { p_league: id }).then(setD).catch((e) => setError(errorMessage(e))) }, [id])
   useEffect(reload, [reload])
+
+  const market = useMarket(id, Boolean(d?.my_squad))
+  const now = useNow()
+  const asked = useRef(new Set<string>())
+  const st = market.s
+  // Cuando una puja o el ciclo del mercado llegan a cero, se pide el estado: el servidor las cierra y reparte.
+  useEffect(() => {
+    if (!st) return
+    const keys = st.cards.filter((o) => o.auction && new Date(o.auction.ends_at).getTime() <= now).map((o) => o.listing_id)
+    if (new Date(st.next_refresh_at).getTime() <= now) keys.push('refresh:' + st.next_refresh_at)
+    const fresh = keys.filter((k) => !asked.current.has(k))
+    if (fresh.length) { fresh.forEach((k) => asked.current.add(k)); setTimeout(market.load, 1500) }
+  }, [now, st, market.load])
+  const pending = st ? st.cards.filter((o) => o.auction && !o.auction.top_is_me).length : 0
 
   if (!d) return <section>{error ? <p className="error" role="alert">{error}</p> : <p>Cargando…</p>}</section>
   return (
@@ -29,13 +44,14 @@ export function LeagueLayout() {
         <NavLink to="" end>Resumen</NavLink>
         <NavLink to="equipo">Mi equipo</NavLink>
         <NavLink to="mercado">Mercado</NavLink>
+        <NavLink to="pujas">{pending > 0 && <span className="tab-badge" aria-label={`${pending} pujas abiertas`}>{pending}</span>}Pujas</NavLink>
         <NavLink to="tecnicas">Técnicas</NavLink>
         <NavLink to="economia">Economía</NavLink>
         <span className="tab-off" title="Fase 5">Clasificación</span>
         <span className="tab-off" title="Fase 6">Intercambios</span>
         <span className="tab-off" title="Fase 7">Partidos</span>
       </nav>
-      <Outlet context={{ d, reload } satisfies Ctx} />
+      <Outlet context={{ d, reload, market, now } satisfies Ctx} />
     </section>
   )
 }
