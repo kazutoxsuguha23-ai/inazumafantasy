@@ -20,7 +20,7 @@ export function AdminHome() {
     <>
       <div className="stat-tiles">
         {tiles.map(([label, n, to]) => (
-          <div key={label} className="panel tile">{to ? <Link to={to}><strong>{n}</strong><span>{label}</span></Link> : <><strong>{n}</strong><span>{label}</span></>}</div>
+          <div key={label} className="panel stat-tile">{to ? <Link to={to}><strong>{n}</strong><span>{label}</span></Link> : <><strong>{n}</strong><span>{label}</span></>}</div>
         ))}
       </div>
       <p className="muted">Desde aquí gestionas cuentas, ligas, el catálogo (cartas, versiones, equipos y técnicas) y revisas todo lo que se ha hecho. Para forzar jornadas o partidos, entra en la liga → Partidos.</p>

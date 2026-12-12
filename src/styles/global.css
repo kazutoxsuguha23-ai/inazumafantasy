@@ -200,5 +200,23 @@ label.mini-card { cursor: pointer; } .mini-card.on { background: #8883; }
 .narration { min-height: 2.6em; font-family: ui-monospace, monospace; margin: .5rem 0; }
 button.link { background: none; border: 0; padding: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }
 .stat-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .75rem; margin-bottom: 1rem; }
-.tile a, .tile { display: flex; flex-direction: column; text-decoration: none; color: inherit; } .tile strong { font-size: 1.7rem; }
+.stat-tile a, .stat-tile { display: flex; flex-direction: column; text-decoration: none; color: inherit; } .stat-tile strong { font-size: 1.7rem; }
 code.small { font-size: .75rem; word-break: break-all; }
+
+/* Fase 10: pulido */
+.skip-link { position: absolute; left: .5rem; top: -4rem; z-index: 100; background: var(--bolt); color: var(--on-bolt); padding: .6rem 1rem; border-radius: 8px; font-weight: 700; }
+.skip-link:focus { top: .5rem; }
+.content:focus { outline: none; }
+.page-in { animation: page-in .22s ease-out; }
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+button { transition: transform .12s, background-color .15s, border-color .15s, box-shadow .15s; }
+button:not(:disabled):hover { border-color: var(--bolt); }
+button:not(:disabled):active { transform: scale(.96); }
+button.primary:not(:disabled):hover { box-shadow: 0 0 14px rgba(255, 210, 31, .45); }
+.panel, .card { transition: border-color .2s; }
+.muted { color: var(--muted); }
+a.button { display: inline-block; text-decoration: none; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: .55rem .9rem; }
+a.button:hover { border-color: var(--bolt); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

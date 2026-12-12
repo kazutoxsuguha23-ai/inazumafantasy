@@ -148,3 +148,6 @@
 
 ## Fase 9 (panel admin + partidos en directo)
 Migración 0013, pantallas /admin/*, Realtime en Partidos, xp_per_match. Pendiente: Fase 10 (diseño final).
+
+## Fase 10 (pulido)
+Rutas con carga diferida, animaciones, accesibilidad (skip link, reduced motion). Sin migración. Entrega solo con archivos modificados. Pendiente: Fase 11 (cierre).

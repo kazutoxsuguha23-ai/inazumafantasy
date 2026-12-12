@@ -1,11 +1,14 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { Suspense } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthProvider'
 import { NotificationsBell } from '../features/notifications/NotificationsBell'
 
 export function Layout() {
   const { profile, signOut } = useAuth()
+  const { pathname } = useLocation()
   return (
     <div className="shell">
+      <a className="skip-link" href="#contenido">Saltar al contenido</a>
       <aside className="sidebar">
         <p className="brand">Inazuma <span>Fantasy</span></p>
         <nav aria-label="Principal">
@@ -23,8 +26,10 @@ export function Layout() {
         <span>{profile?.display_name}{profile?.role === 'admin' && <em className="badge">Admin</em>}</span>
         <button type="button" onClick={signOut}>Cerrar sesión</button>
       </header>
-      <main className="content">
-        <Outlet />
+      <main className="content" id="contenido" tabIndex={-1}>
+        <Suspense fallback={<p className="muted" role="status">Cargando…</p>}>
+          <div key={pathname} className="page-in"><Outlet /></div>
+        </Suspense>
       </main>
     </div>
   )
