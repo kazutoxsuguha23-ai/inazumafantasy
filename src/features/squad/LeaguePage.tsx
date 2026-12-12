@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useLive } from '../../lib/live'
 import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { formatMoney, rpc } from '../../lib/catalog'
 import { errorMessage } from '../../lib/errors'
@@ -13,19 +14,31 @@ export type LeagueDetail = {
   members: { squad_id: string; squad_name: string; player: string; is_me: boolean; cards: number; team_value: number }[]
   cards_owned: number; cards_free: number
 }
-export type Ctx = { d: LeagueDetail; reload: () => void; market: MarketCtx; now: number; trades: TradesCtx }
+export type Ctx = { d: LeagueDetail; reload: () => void; market: MarketCtx; now: number; trades: TradesCtx; tick: number }
 
 /** Marco de una liga: su propia zona con pestañas. */
 export function LeagueLayout() {
   const { id = '' } = useParams()
   const [d, setD] = useState<LeagueDetail | null>(null)
   const [error, setError] = useState('')
-  const reload = useCallback(() => { rpc<LeagueDetail>('league_detail', { p_league: id }).then(setD).catch((e) => setError(errorMessage(e))) }, [id])
+  const navigate = useNavigate()
+  const loaded = useRef(false)
+  // Si la liga ya no existe (la borraron) o te echaron, se vuelve a la lista de ligas.
+  const reload = useCallback(() => {
+    rpc<LeagueDetail>('league_detail', { p_league: id }).then((x) => { loaded.current = true; setD(x) })
+      .catch((e) => { if (loaded.current) navigate('/ligas', { replace: true }); else setError(errorMessage(e)) })
+  }, [id, navigate])
   useEffect(reload, [reload])
+  const [tick, setTick] = useState(0)
 
   const market = useMarket(id, Boolean(d?.my_squad))
   const now = useNow()
   const trades = useTrades(id, Boolean(d?.my_squad))
+  // Cualquier cambio en la liga (dinero, cartas, equipos, ajustes, borrado…) se refleja a todos a la vez, sin refrescar.
+  useLive(`liga-${id}`, [{ table: 'league_events', filter: `league_id=eq.${id}` }], (deleted) => {
+    if (deleted) { navigate('/ligas', { replace: true }); return }
+    reload(); market.load(); setTick((t) => t + 1)
+  }, Boolean(id))
   const incoming = trades.list.filter((t) => t.status === 'pending' && t.direction === 'in').length
   const asked = useRef(new Set<string>())
   const st = market.s
@@ -55,7 +68,7 @@ export function LeagueLayout() {
         <NavLink to="intercambios">{incoming > 0 && <span className="tab-badge" aria-label={`${incoming} propuestas`}>{incoming}</span>}Intercambios</NavLink>
         <NavLink to="partidos">Partidos</NavLink>
       </nav>
-      <Outlet context={{ d, reload, market, now, trades } satisfies Ctx} />
+      <Outlet context={{ d, reload, market, now, trades, tick } satisfies Ctx} />
     </section>
   )
 }
@@ -127,10 +140,10 @@ export function LeagueSummary() {
 
 type Row = { squad_id: string; squad_name: string; player: string; is_me: boolean; points: number; last_points: number; budget: number; team_value: number }
 export function LeagueStandings() {
-  const { d } = useOutletContext<Ctx>()
+  const { d, tick } = useOutletContext<Ctx>()
   const [rows, setRows] = useState<Row[] | null>(null)
   const [error, setError] = useState('')
-  useEffect(() => { if (d.my_squad) rpc<Row[]>('league_standings', { p_league: d.league.id }).then(setRows).catch((e) => setError(errorMessage(e))) }, [d.league.id, d.my_squad])
+  useEffect(() => { if (d.my_squad) rpc<Row[]>('league_standings', { p_league: d.league.id }).then(setRows).catch((e) => setError(errorMessage(e))) }, [d.league.id, d.my_squad, tick])
   if (!d.my_squad) return <p className="muted">Crea tu equipo para ver la clasificación.</p>
   return (
     <>
@@ -147,11 +160,11 @@ export function LeagueStandings() {
 }
 
 export function LeagueTeam() {
-  const { d, reload } = useOutletContext<Ctx>()
+  const { d, reload, tick } = useOutletContext<Ctx>()
   const [name, setName] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  if (d.my_squad) return <SquadView id={d.my_squad} />
+  if (d.my_squad) return <SquadView id={d.my_squad} tick={tick} />
 
   async function create(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError('')

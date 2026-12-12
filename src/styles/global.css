@@ -247,3 +247,12 @@ a.button:hover { border-color: var(--bolt); }
 .info-head { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; } .info-head > :first-child { max-width: 140px; }
 .big-rating { font-size: 1.6rem; color: var(--bolt); }
 .info-pop h3 { margin: 1rem 0 .4rem; }
+
+/* Selector de cartas */
+.picker { display: grid; gap: .35rem; margin-bottom: .75rem; } .picker-label { font-size: .9rem; color: var(--muted); }
+.pick-list { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .4rem; max-height: 50vh; overflow: auto; }
+.pick-row { display: flex; gap: .75rem; align-items: center; width: 100%; text-align: left; padding: .4rem; }
+.pick-row .portrait { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; flex: none; }
+.pick-row span { display: grid; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .5rem 1rem; align-items: start; }
+.form-grid label, .form-grid .picker { margin-bottom: .25rem; } .form-grid select, .form-grid input { width: 100%; }

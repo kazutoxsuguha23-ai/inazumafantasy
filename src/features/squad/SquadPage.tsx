@@ -48,14 +48,14 @@ function useDrag(onDrop: (cardId: string, target: string) => void) {
   return { drag, hover, start, justDragged }
 }
 
-export function SquadView({ id }: { id: string }) {
+export function SquadView({ id, tick = 0 }: { id: string; tick?: number }) {
   const [d, setD] = useState<Detail | null>(null)
   const [error, setError] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const [name, setName] = useState('')
 
   const load = useCallback(() => { rpc<Detail>('squad_detail', { p_squad: id }).then(setD).catch((e) => setError(errorMessage(e))) }, [id])
-  useEffect(load, [load])
+  useEffect(load, [load, tick])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(null) }
     window.addEventListener('keydown', onKey)

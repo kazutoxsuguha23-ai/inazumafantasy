@@ -156,3 +156,5 @@ Rutas con carga diferida, animaciones, accesibilidad (skip link, reduced motion)
 Revisión de seguridad y lista final: GUIA-FASE-11-LISTA-FINAL.md. Proyecto completo.
 
 ## Retoques calendario/popups/ficha (migración 0014)
+
+## Retoques 2 (migración 0015): selectores de carta y cambios en directo por liga (league_events)

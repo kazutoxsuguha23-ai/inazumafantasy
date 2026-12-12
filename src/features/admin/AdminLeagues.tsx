@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { formatMoney, rpc } from '../../lib/catalog'
 import { errorMessage } from '../../lib/errors'
 import { Popup } from '../squad/Popup'
+import { useLive } from '../../lib/live'
+import { CardPicker, type PickedCard } from './CardPicker'
 
 type L = {
   id: string; name: string; status: string; season_status: string; created_at: string; owner: string | null
@@ -17,6 +19,7 @@ export function AdminLeagues() {
   const [level, setLevel] = useState<string | null>(null)
   const load = useCallback(() => { rpc<L[]>('admin_leagues').then(setList).catch((e) => setMsg(errorMessage(e))) }, [])
   useEffect(load, [load])
+  useLive('admin-ligas', [{ table: 'league_events' }], load)
   async function act(fn: string, args: Record<string, unknown>, ok: string) {
     setMsg('')
     try { await rpc(fn, args); setMsg(ok); load() } catch (e) { setMsg(errorMessage(e)) }
@@ -68,17 +71,17 @@ function MoneyPopup({ squad, name, onClose, onDone }: { squad: string; name: str
 }
 
 function LevelPopup({ league, onClose, onDone }: { league: string; onClose: () => void; onDone: (t: string) => void }) {
-  const [card, setCard] = useState(''); const [lv, setLv] = useState('1'); const [xp, setXp] = useState('0'); const [err, setErr] = useState('')
+  const [card, setCard] = useState<PickedCard | null>(null); const [lv, setLv] = useState('1'); const [xp, setXp] = useState('0'); const [err, setErr] = useState('')
   async function go(e: FormEvent) {
     e.preventDefault(); setErr('')
-    try { await rpc('admin_set_card_level', { p_league: league, p_card: Number(card), p_level: Number(lv), p_xp: Number(xp) }); onDone('Nivel cambiado.') } catch (x) { setErr(errorMessage(x)) }
+    try { await rpc('admin_set_card_level', { p_league: league, p_card: card!.id, p_level: Number(lv), p_xp: Number(xp) }); onDone('Nivel cambiado.') } catch (x) { setErr(errorMessage(x)) }
   }
   return (
     <Popup title="Nivel de una carta en esta liga" onClose={onClose}>
       <form onSubmit={go}>
-        <p className="muted">Sirve para cartas con dueño y para cartas libres (quedan guardadas en la liga). El número de carta está en la página de cada personaje.</p>
+        <p className="muted">Sirve para cartas con dueño y para cartas libres (quedan guardadas en la liga).</p>
         {err && <p className="error" role="alert">{err}</p>}
-        <label>Número de carta<input type="number" value={card} onChange={(e) => setCard(e.target.value)} required /></label>
+        <CardPicker label="Carta" value={card} onChange={setCard} />
         <label>Nivel (1–99)<input type="number" min={1} max={99} value={lv} onChange={(e) => setLv(e.target.value)} required /></label>
         <label>Experiencia<input type="number" min={0} value={xp} onChange={(e) => setXp(e.target.value)} required /></label>
         <button>Aplicar</button>

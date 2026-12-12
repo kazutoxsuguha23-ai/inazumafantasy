@@ -12,10 +12,10 @@ const KINDS: Record<string, string> = {
 }
 
 export function EconomyPage() {
-  const { d } = useOutletContext<Ctx>()
+  const { d, tick } = useOutletContext<Ctx>()
   const [h, setH] = useState<History | null>(null)
   const [error, setError] = useState('')
-  useEffect(() => { rpc<History>('economy_history', { p_league: d.league.id, p_limit: 100 }).then(setH).catch((e) => setError(errorMessage(e))) }, [d.league.id])
+  useEffect(() => { rpc<History>('economy_history', { p_league: d.league.id, p_limit: 100 }).then(setH).catch((e) => setError(errorMessage(e))) }, [d.league.id, tick])
   if (!h) return error ? <p className="error" role="alert">{error}</p> : <p>Cargando…</p>
   return (
     <>

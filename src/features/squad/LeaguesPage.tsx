@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useLive } from '../../lib/live'
 import { Link, useNavigate } from 'react-router-dom'
 import { rpc, formatMoney } from '../../lib/catalog'
 import { errorMessage } from '../../lib/errors'
@@ -18,7 +19,9 @@ export function LeaguesPage() {
   const [name, setName] = useState('')
   const [squadName, setSquadName] = useState('')
 
-  useEffect(() => { rpc<League[]>('open_leagues').then(setLeagues).catch((e) => setError(errorMessage(e))) }, [])
+  const loadLeagues = useCallback(() => { rpc<League[]>('open_leagues').then(setLeagues).catch((e) => setError(errorMessage(e))) }, [])
+  useEffect(loadLeagues, [loadLeagues])
+  useLive('ligas', [{ table: 'league_events' }], loadLeagues)
 
   async function run(fn: () => Promise<string>) {
     setBusy(true); setError('')
