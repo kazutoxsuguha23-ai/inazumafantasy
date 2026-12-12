@@ -53,6 +53,11 @@ const MESSAGES: Record<string, string> = {
   carta_no_disponible: 'Alguna carta pedida ya no es de ese equipo.',
   rival_sin_saldo: 'Ese jugador no tiene dinero suficiente para pagarte eso.',
   demasiadas_propuestas: 'Ya tienes 10 propuestas pendientes: retira alguna antes.',
+  temporada_empezada: 'La temporada ya ha empezado.',
+  faltan_equipos: 'Hacen falta al menos 2 equipos para empezar la temporada.',
+  sin_jornadas: 'No quedan jornadas por jugar.',
+  jornada_no_jugada: 'Esa jornada todavía no se ha jugado.',
+  partido_no_existe: 'Ese partido no existe.',
   usuario_no_existe: 'Ese usuario ya no existe.',
 }
 

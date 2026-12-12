@@ -189,3 +189,6 @@ label.mini-card { cursor: pointer; } .mini-card.on { background: #8883; }
 .trade.accepted { border-color: #3a9; } .trade.rejected, .trade.cancelled, .trade.expired { opacity: .75; }
 .trade-head { display: flex; justify-content: space-between; gap: .5rem; align-items: center; }
 .card-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.events { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; }
+.events .ev { padding: 3px 0; border-bottom: 1px solid #8883; } .events .ev.goal { font-weight: 700; color: #ffd42a; }
+.events .min { display: inline-block; min-width: 3ch; opacity: .7; }

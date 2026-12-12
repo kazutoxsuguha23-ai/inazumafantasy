@@ -53,7 +53,7 @@ export function LeagueLayout() {
         <NavLink to="economia">Economía</NavLink>
         <NavLink to="clasificacion">Clasificación</NavLink>
         <NavLink to="intercambios">{incoming > 0 && <span className="tab-badge" aria-label={`${incoming} propuestas`}>{incoming}</span>}Intercambios</NavLink>
-        <span className="tab-off" title="Fase 7">Partidos</span>
+        <NavLink to="partidos">Partidos</NavLink>
       </nav>
       <Outlet context={{ d, reload, market, now, trades } satisfies Ctx} />
     </section>
@@ -125,7 +125,7 @@ export function LeagueSummary() {
   )
 }
 
-type Row = { squad_id: string; squad_name: string; player: string; is_me: boolean; points: number; budget: number; team_value: number }
+type Row = { squad_id: string; squad_name: string; player: string; is_me: boolean; points: number; last_points: number; budget: number; team_value: number }
 export function LeagueStandings() {
   const { d } = useOutletContext<Ctx>()
   const [rows, setRows] = useState<Row[] | null>(null)
@@ -135,11 +135,11 @@ export function LeagueStandings() {
   return (
     <>
       {error && <p className="error" role="alert">{error}</p>}
-      <p className="muted">Los puntos llegarán con los partidos de la temporada. Mientras tanto, los empates se ordenan por valor del equipo.</p>
+      <p className="muted">Puntos Fantasy acumulados de tus titulares en las jornadas jugadas. Los empates se ordenan por valor del equipo.</p>
       <table className="table">
-        <thead><tr><th>#</th><th>Equipo</th><th>Puntos</th><th>Valor</th><th>Dinero</th></tr></thead>
+        <thead><tr><th>#</th><th>Equipo</th><th>Puntos</th><th>Última</th><th>Valor</th><th>Dinero</th></tr></thead>
         <tbody>{rows?.map((r, i) => (
-          <tr key={r.squad_id} className={r.is_me ? 'me' : ''}><td>{i + 1}</td><td>{r.squad_name}<div className="muted">{r.player}</div></td><td>{r.points}</td><td>{formatMoney(r.team_value)}</td><td>{formatMoney(r.budget)}</td></tr>
+          <tr key={r.squad_id} className={r.is_me ? 'me' : ''}><td>{i + 1}</td><td>{r.squad_name}<div className="muted">{r.player}</div></td><td>{Math.round(r.points * 10) / 10}</td><td>{Math.round(r.last_points * 10) / 10}</td><td>{formatMoney(r.team_value)}</td><td>{formatMoney(r.budget)}</td></tr>
         ))}</tbody>
       </table>
     </>

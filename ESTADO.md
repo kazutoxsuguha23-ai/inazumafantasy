@@ -125,3 +125,10 @@
 - Frontend: TradesPage (propuestas, historial, popup de nueva propuesta), useTrades, insignia en la pestaña; Popup reutilizable; Ligas con botones y popups.
 - Tests: 96. e2e navegador (popups, propuesta, campana, insignia, aceptar, móvil) OK.
 - Pendiente: Fase 7 (motor de simulación: puntos reales, season_matchdays, penalización fuera de posición).
+
+## Fase 7: simulación (hecha)
+- Migración 0010: matchdays, matches, match_players, match_events, fantasy_points (RLS sin políticas; lectura por funciones); _sim_match/_sim_lineup/_pick/_ev,
+  _score_matchday, _play_matchday, _sim_tick (también desde league_tick_all), league_start_season, league_play_matchday_now, league_matchdays,
+  matchday_detail, match_detail, league_standings con puntos reales; ajustes matchday_hours y scoring (validados).
+- Frontend: MatchesPage (temporada, jornadas, detalle, popup de partido), ajustes de puntuación en SettingsForm, clasificación con puntos.
+- Tests: 102. e2e navegador OK. Pendiente: Fase 8 visor 2D (reproduce match_events), Fase 9 admin, Fase 10 diseño.
