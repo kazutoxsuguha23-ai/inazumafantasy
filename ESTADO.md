@@ -145,3 +145,6 @@
 - Partidos repartidos: matches.status/scheduled_at; _open_matchday, _play_match, _score_match, _finish_if_done, _sim_tick.
 - Solo admin: admin_start_matchday, admin_play_match, admin_finish_matchday (con auditoría). league_play_matchday_now eliminada.
 - Tests: 106. e2e OK. Pendiente: Fase 9 (admin), Fase 10 (diseño); posible XP por partido.
+
+## Fase 9 (panel admin + partidos en directo)
+Migración 0013, pantallas /admin/*, Realtime en Partidos, xp_per_match. Pendiente: Fase 10 (diseño final).

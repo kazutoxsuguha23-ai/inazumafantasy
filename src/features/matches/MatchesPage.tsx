@@ -7,6 +7,7 @@ import { useNow, clock } from '../market/useMarket'
 import type { Ctx } from '../squad/LeaguePage'
 import { MatchViewer } from './MatchViewer'
 import { useAuth } from '../auth/AuthProvider'
+import { supabase } from '../../lib/supabase'
 
 type Day = { number: number; status: 'scheduled' | 'running' | 'played'; scheduled_at: string; played_at: string | null; matches: number; matches_played: number; my_points: number | null }
 type Overview = { season_status: 'not_started' | 'running' | 'finished'; matchdays: Day[] }
@@ -49,12 +50,12 @@ function MatchPopup({ id, onClose }: { id: string; onClose: () => void }) {
   )
 }
 
-function DayDetail({ league, number, isAdmin, onChange }: { league: string; number: number; isAdmin: boolean; onChange: () => void }) {
+function DayDetail({ league, number, isAdmin, onChange, version }: { league: string; number: number; isAdmin: boolean; onChange: () => void; version: number }) {
   const [d, setD] = useState<Detail | null>(null)
   const [tick, setTick] = useState(0)
   const [err, setErr] = useState('')
   const [match, setMatch] = useState<string | null>(null)
-  useEffect(() => { rpc<Detail>('matchday_detail', { p_league: league, p_number: number }).then(setD).catch((e) => setErr(errorMessage(e))) }, [league, number, tick])
+  useEffect(() => { rpc<Detail>('matchday_detail', { p_league: league, p_number: number }).then(setD).catch((e) => setErr(errorMessage(e))) }, [league, number, tick, version])
   async function playNow(id: string) { try { await rpc('admin_play_match', { p_match: id }); setTick((x) => x + 1); onChange() } catch (e) { setErr(errorMessage(e)) } }
   if (err) return <p className="error" role="alert">{err}</p>
   if (!d) return <p>Cargando…</p>
@@ -95,8 +96,25 @@ export function MatchesPage() {
   const [sel, setSel] = useState<number | null>(null)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [version, setVersion] = useState(0)
+  const [live, setLive] = useState(false)
   const load = useCallback(() => { if (d.my_squad) rpc<Overview>('league_matchdays', { p_league: d.league.id }).then(setO).catch((e) => setMsg(errorMessage(e))) }, [d.league.id, d.my_squad])
   useEffect(load, [load])
+  // Tiempo real: cuando cambia algo de la liga (jornada abierta, partido jugado…) se actualiza para todos sin recargar.
+  useEffect(() => {
+    if (!d.my_squad) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const refresh = () => { clearTimeout(timer); timer = setTimeout(() => { load(); setVersion((v) => v + 1) }, 600) }
+    const f = { event: '*' as const, schema: 'public', filter: `league_id=eq.${d.league.id}` }
+    const ch = supabase.channel(`partidos-${d.league.id}`)
+      .on('postgres_changes', { ...f, table: 'matches' }, refresh)
+      .on('postgres_changes', { ...f, table: 'matchdays' }, refresh)
+      .subscribe((st) => setLive(st === 'SUBSCRIBED'))
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', onVisible); void supabase.removeChannel(ch) }
+  }, [d.league.id, d.my_squad, load])
+  useEffect(() => { if (live || !d.my_squad) return; const t = setInterval(() => { load(); setVersion((v) => v + 1) }, 30000); return () => clearInterval(t) }, [live, d.my_squad, load])
   const due = o?.matchdays.find((x) => x.status === 'scheduled')
   const overdue = due ? new Date(due.scheduled_at).getTime() <= now : false
   // al llegar a cero se vuelve a pedir: el servidor juega la jornada vencida
@@ -142,7 +160,7 @@ export function MatchesPage() {
           {x.status !== 'scheduled' && <button type="button" onClick={() => setSel(sel === x.number ? null : x.number)}>{sel === x.number ? 'Ocultar' : 'Ver'}</button>}
         </li>
       ))}</ul>
-      {sel !== null && <DayDetail league={d.league.id} number={sel} isAdmin={isAdmin} onChange={load} />}
+      {sel !== null && <DayDetail league={d.league.id} number={sel} isAdmin={isAdmin} onChange={load} version={version} />}
     </>
   )
 }

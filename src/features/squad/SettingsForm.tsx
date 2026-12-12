@@ -8,13 +8,13 @@ export const DEFAULT_CFG: Cfg = {
   sell_percent: 70, income_percent: 2, income_hour_utc: 6, max_cash: 0,
   auction_minutes: 15, auction_min_percent: 50, auction_min_raise: 10000, out_of_position_penalty: 10,
   min_per_position: { POR: 2, DEF: 5, MED: 5, DEL: 4 }, matchday_hours: 24,
-  scoring: { appearance: 2, goal_por: 10, goal_def: 8, goal_med: 6, goal_del: 5, assist: 3, save: 1, recovery: 0.5, key_pass: 1, clean_sheet_por: 4, clean_sheet_def: 3, clean_sheet_med: 1, conceded: -1, yellow: -1, red: -3, win: 2 },
+  scoring: { appearance: 2, goal_por: 10, goal_def: 8, goal_med: 6, goal_del: 5, assist: 3, save: 1, recovery: 0.5, key_pass: 1, clean_sheet_por: 4, clean_sheet_def: 3, clean_sheet_med: 1, conceded: -1, yellow: -1, red: -3, win: 2, xp_per_match: 25 },
 }
 
 const SCORING: [string, string][] = [
   ['appearance', 'Por jugar'], ['goal_por', 'Gol de portero'], ['goal_def', 'Gol de defensa'], ['goal_med', 'Gol de medio'], ['goal_del', 'Gol de delantero'],
   ['assist', 'Asistencia'], ['save', 'Parada'], ['recovery', 'Recuperación'], ['key_pass', 'Pase clave'], ['clean_sheet_por', 'Portería a cero (POR)'],
-  ['clean_sheet_def', 'Portería a cero (DEF)'], ['clean_sheet_med', 'Portería a cero (MED)'], ['conceded', 'Por gol encajado (POR/DEF)'], ['yellow', 'Tarjeta amarilla'], ['red', 'Tarjeta roja'], ['win', 'Victoria de su equipo'],
+  ['clean_sheet_def', 'Portería a cero (DEF)'], ['clean_sheet_med', 'Portería a cero (MED)'], ['conceded', 'Por gol encajado (POR/DEF)'], ['yellow', 'Tarjeta amarilla'], ['red', 'Tarjeta roja'], ['win', 'Victoria de su equipo'], ['xp_per_match', 'Experiencia por partido (100 = 1 nivel)'],
 ]
 
 const GROUPS: { title: string; fields: [string, string][] }[] = [

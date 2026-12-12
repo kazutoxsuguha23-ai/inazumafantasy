@@ -10,6 +10,11 @@ import { TeamsPage } from '../features/catalog/TeamsPage'
 import { TechniquesPage } from '../features/catalog/TechniquesPage'
 import { LeaguesPage } from '../features/squad/LeaguesPage'
 import { MatchesPage } from '../features/matches/MatchesPage'
+import { AdminLayout } from '../features/admin/AdminLayout'
+import { AdminHome } from '../features/admin/AdminHome'
+import { AdminLeagues } from '../features/admin/AdminLeagues'
+import { AdminCatalog } from '../features/admin/AdminCatalog'
+import { AdminAudit } from '../features/admin/AdminAudit'
 import { TradesPage } from '../features/trades/TradesPage'
 import { LeagueLayout, LeagueStandings, LeagueSummary, LeagueTeam } from '../features/squad/LeaguePage'
 import { MarketPage } from '../features/market/MarketPage'
@@ -46,7 +51,16 @@ export function App() {
         <Route path="tecnicas" element={<TechniquesPage />} />
         <Route path="perfil" element={<ProfilePage />} />
         {/* Ocultar la ruta es comodidad: la protección real está en la base de datos. */}
-        {profile.role === 'admin' && <Route path="usuarios" element={<UsersPage />} />}
+        {profile.role === 'admin' && (
+          <Route path="admin" element={<AdminLayout />}>
+            <Route index element={<AdminHome />} />
+            <Route path="usuarios" element={<UsersPage />} />
+            <Route path="ligas" element={<AdminLeagues />} />
+            <Route path="catalogo" element={<AdminCatalog />} />
+            <Route path="auditoria" element={<AdminAudit />} />
+          </Route>
+        )}
+        <Route path="usuarios" element={<Navigate to="/admin/usuarios" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

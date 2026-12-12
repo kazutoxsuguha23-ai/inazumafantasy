@@ -199,3 +199,6 @@ label.mini-card { cursor: pointer; } .mini-card.on { background: #8883; }
 .pitch-canvas { width: 100%; image-rendering: pixelated; border: 3px solid #0008; border-radius: 6px; margin-top: .5rem; display: block; background: #2f8a3a; }
 .narration { min-height: 2.6em; font-family: ui-monospace, monospace; margin: .5rem 0; }
 button.link { background: none; border: 0; padding: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.stat-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+.tile a, .tile { display: flex; flex-direction: column; text-decoration: none; color: inherit; } .tile strong { font-size: 1.7rem; }
+code.small { font-size: .75rem; word-break: break-all; }

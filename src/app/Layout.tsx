@@ -15,7 +15,7 @@ export function Layout() {
           <NavLink to="/equipos">Equipos</NavLink>
           <NavLink to="/tecnicas">Técnicas</NavLink>
           <NavLink to="/perfil">Perfil</NavLink>
-          {profile?.role === 'admin' && <NavLink to="/usuarios">Usuarios</NavLink>}
+          {profile?.role === 'admin' && <NavLink to="/admin">Administración</NavLink>}
         </nav>
       </aside>
       <header className="topbar">
