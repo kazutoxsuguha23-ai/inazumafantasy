@@ -192,3 +192,10 @@ label.mini-card { cursor: pointer; } .mini-card.on { background: #8883; }
 .events { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; }
 .events .ev { padding: 3px 0; border-bottom: 1px solid #8883; } .events .ev.goal { font-weight: 700; color: #ffd42a; }
 .events .min { display: inline-block; min-width: 3ch; opacity: .7; }
+.viewer .scoreboard { display: flex; align-items: center; justify-content: center; gap: .75rem; flex-wrap: wrap; background: #000a; border-radius: 8px; padding: .4rem .75rem; font-family: ui-monospace, monospace; }
+.viewer .score { font-size: 1.6rem; letter-spacing: .1em; }
+.viewer .team i { display: inline-block; width: .8em; height: .8em; border: 1px solid #fff8; margin-right: .35rem; }
+.viewer .clock { background: #ffd42a; color: #111; padding: 0 .4rem; border-radius: 4px; font-weight: 700; }
+.pitch-canvas { width: 100%; image-rendering: pixelated; border: 3px solid #0008; border-radius: 6px; margin-top: .5rem; display: block; background: #2f8a3a; }
+.narration { min-height: 2.6em; font-family: ui-monospace, monospace; margin: .5rem 0; }
+button.link { background: none; border: 0; padding: 0; color: inherit; text-align: left; cursor: pointer; font: inherit; }

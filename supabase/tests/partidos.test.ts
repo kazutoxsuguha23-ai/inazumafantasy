@@ -137,3 +137,23 @@ test('el calendario se juega solo al vencer la hora (flujo programado) y borrar 
   await db.query('delete from public.leagues where id = $1', [liga])
   assert.equal((await q('select count(*)::int n from public.matches where league_id = $1', [liga]))[0].n, 0)
 })
+
+test('las técnicas equipadas se copian al partido y solo se usan las que tiene el jugador', async () => {
+  const l3 = await rpc(admin, 'create_league', { p_name: 'Tecnicas', p_squad_name: 'Jefe FC', p_settings: { season_matchdays: 3, matchday_hours: 1 } })
+  const cod = (await rpc(admin, 'league_detail', { p_league: l3 })).league.invite_code
+  await rpc(cris, 'join_league', { p_code: cod, p_name: 'Cris T' })
+  await rpc(admin, 'league_start_season', { p_league: l3 })
+  for (let i = 0; i < 3; i++) await rpc(admin, 'league_play_matchday_now', { p_league: l3 })
+  const jug = await q(`select mp.match_id, mp.card_id, mp.techs,
+      coalesce((select jsonb_agg(t.name order by t.name) from public.squad_cards sc join public.squad_card_techniques s on s.squad_card_id = sc.id join public.techniques t on t.id = s.technique_id
+                 where sc.league_id = $1 and sc.card_id = mp.card_id), '[]'::jsonb) as equipadas
+    from public.match_players mp join public.matches m on m.id = mp.match_id where m.league_id = $1`, [l3])
+  assert.ok(jug.some((j) => j.techs.length > 0), 'algún jugador con técnicas debería haber jugado')
+  for (const j of jug) assert.deepEqual(j.techs.map((t: Fila) => t.name).sort(), j.equipadas)
+  const ev = await q(`select e.technique, e.card_id, e.match_id from public.match_events e join public.matches m on m.id = e.match_id where m.league_id = $1 and e.technique is not null`, [l3])
+  for (const e of ev) assert.ok(jug.find((j) => j.match_id === e.match_id && j.card_id === e.card_id)!.techs.some((t: Fila) => t.name === e.technique))
+  const texto = await q(`select e.text, e.technique from public.match_events e join public.matches m on m.id = e.match_id where m.league_id = $1 and e.technique is not null limit 1`, [l3])
+  if (texto.length) assert.ok(texto[0].text.includes(texto[0].technique))
+  const det = await rpc(admin, 'match_detail', { p_match: jug[0].match_id })
+  assert.ok(det.events.every((e: Fila) => 'technique' in e))
+})

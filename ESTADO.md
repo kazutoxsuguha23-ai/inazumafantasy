@@ -132,3 +132,9 @@
   matchday_detail, match_detail, league_standings con puntos reales; ajustes matchday_hours y scoring (validados).
 - Frontend: MatchesPage (temporada, jornadas, detalle, popup de partido), ajustes de puntuación en SettingsForm, clasificación con puntos.
 - Tests: 102. e2e navegador OK. Pendiente: Fase 8 visor 2D (reproduce match_events), Fase 9 admin, Fase 10 diseño.
+
+## Fase 8: visor 2D y técnicas en partidos (hecha)
+- Migración 0011: match_players.techs (instantánea de técnicas del dueño), match_events.technique, _tech(); _sim_match usa técnicas (tiro, regate, bloqueo, parada).
+- Frontend: MatchViewer (canvas pixel art; reproduce match_events; velocidades x1-x8, pausa, empezar, omitir, saltar a evento), popup con pestañas.
+- Tests: 103. e2e navegador: el marcador del visor coincide con el guardado.
+- Pendiente: Fase 9 panel de administración; Fase 10 diseño final.

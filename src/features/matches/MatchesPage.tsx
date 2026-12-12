@@ -5,6 +5,7 @@ import { errorMessage } from '../../lib/errors'
 import { Popup } from '../squad/Popup'
 import { useNow, clock } from '../market/useMarket'
 import type { Ctx } from '../squad/LeaguePage'
+import { MatchViewer } from './MatchViewer'
 
 type Day = { number: number; status: 'scheduled' | 'played'; scheduled_at: string; played_at: string | null; matches: number; my_points: number | null }
 type Overview = { season_status: 'not_started' | 'running' | 'finished'; matchdays: Day[] }
@@ -16,7 +17,7 @@ type Detail = {
 }
 type Match = {
   home: string; away: string; home_goals: number; away_goals: number; home_formation: string; away_formation: string
-  events: { seq: number; minute: number; type: string; side: string | null; text: string }[]
+  events: { seq: number; minute: number; type: string; side: string | null; card_id: number | null; card2_id: number | null; text: string; technique: string | null }[]
   players: { card_id: number; name: string; side: string; position: string; goals: number; assists: number; saves: number; shots: number; recoveries: number; key_passes: number; fouls: number; yellow: number; red: number }[]
 }
 const ICON: Record<string, string> = { kickoff: '🏁', pass: '👟', dribble: '💨', recovery: '🛡️', shot: '🎯', save: '🧤', miss: '❌', goal: '⚽', foul: '🚫', yellow: '🟨', red: '🟥', halftime: '⏸️', fulltime: '🏁' }
@@ -26,11 +27,14 @@ const r1 = (n: number) => Math.round(n * 10) / 10
 function MatchPopup({ id, onClose }: { id: string; onClose: () => void }) {
   const [m, setM] = useState<Match | null>(null)
   const [err, setErr] = useState('')
+  const [tab, setTab] = useState<'viewer' | 'data'>('viewer')
   useEffect(() => { rpc<Match>('match_detail', { p_match: id }).then(setM).catch((e) => setErr(errorMessage(e))) }, [id])
   return (
     <Popup title={m ? `${m.home} ${m.home_goals} - ${m.away_goals} ${m.away}` : 'Partido'} wide onClose={onClose}>
       {err && <p className="error" role="alert">{err}</p>}
-      {m && <>
+      {m && <div className="toolbar"><button type="button" className={tab === 'viewer' ? 'primary' : ''} onClick={() => setTab('viewer')}>Visor 2D</button><button type="button" className={tab === 'data' ? 'primary' : ''} onClick={() => setTab('data')}>Eventos y estadísticas</button></div>}
+      {m && tab === 'viewer' && <MatchViewer home={m.home} away={m.away} players={m.players} events={m.events} />}
+      {m && tab === 'data' && <>
         <p className="muted">Formaciones: {m.home_formation} · {m.away_formation}. Cada línea es un evento guardado del partido (el visor 2D de la Fase 8 los reproducirá).</p>
         <h3>Eventos</h3>
         <ol className="events">{m.events.map((e) => <li key={e.seq} className={`ev ${e.type}`}><span className="min">{e.minute}'</span> <span>{ICON[e.type]}</span> {e.text}</li>)}</ol>
