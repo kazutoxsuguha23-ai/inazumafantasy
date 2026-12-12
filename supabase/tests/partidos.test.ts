@@ -15,6 +15,12 @@ const rpc = async (uid: string, fn: string, args: Record<string, unknown> = {}) 
     claves.map((k) => (typeof args[k] === 'object' && args[k] !== null ? JSON.stringify(args[k]) : args[k])))
   return filas[0].r
 }
+// Solo el administrador fuerza la simulación: abre la jornada y juega todos sus partidos pendientes.
+const jugar = async (l: string) => {
+  const n = await rpc(admin, 'admin_start_matchday', { p_league: l })
+  await rpc(admin, 'admin_finish_matchday', { p_league: l })
+  return n as number
+}
 const q = async (sql: string, p: unknown[] = []) => (await db.query<Fila>(sql, p)).rows
 
 before(async () => {
@@ -33,7 +39,8 @@ test('empezar la temporada: solo el creador, con 2 equipos, crea el calendario y
   const solo = await rpc(cris, 'create_league', { p_name: 'Sola', p_squad_name: 'Cris FC', p_settings: {} })
   await assert.rejects(rpc(cris, 'league_start_season', { p_league: solo }), /faltan_equipos/)
   await assert.rejects(rpc(bea, 'league_start_season', { p_league: liga }), /solo_creador/)
-  await assert.rejects(rpc(ana, 'league_play_matchday_now', { p_league: liga }), /sin_jornadas/)
+  await assert.rejects(rpc(admin, 'admin_start_matchday', { p_league: liga }), /sin_jornadas/)
+  await assert.rejects(rpc(ana, 'admin_start_matchday', { p_league: liga }), /solo_admin/)
   await rpc(ana, 'league_start_season', { p_league: liga })
   await assert.rejects(rpc(ana, 'league_start_season', { p_league: liga }), /temporada_empezada/)
   const cod = (await rpc(ana, 'league_detail', { p_league: liga })).league.invite_code
@@ -45,7 +52,7 @@ test('empezar la temporada: solo el creador, con 2 equipos, crea el calendario y
 })
 
 test('una jornada genera partidos coherentes: 22 jugadores sin repetir personaje, eventos y goles cuadrados', async () => {
-  assert.equal(await rpc(ana, 'league_play_matchday_now', { p_league: liga }), 1)
+  assert.equal(await jugar(liga), 1)
   const partidos = await q('select * from public.matches where league_id = $1', [liga])
   assert.ok(partidos.length >= 1)
   for (const m of partidos) {
@@ -98,7 +105,7 @@ test('fuera de posición resta puntos y la puntuación es configurable', async (
   const ya = arr.indexOf(sc[0].id); if (ya >= 0) arr[ya] = null; arr[0] = sc[0].id
   await db.query('select set_config($1, $2, false)', ['request.jwt.sub', ana])
   await como(db, ana, 'select public.set_lineup($1, $2::uuid[])', [eAna, arr])
-  await rpc(ana, 'league_play_matchday_now', { p_league: liga })
+  await jugar(liga)
   const mal = await q(`select * from public.fantasy_points where squad_id = $1 and slot_position <> (select position from public.cards where id = card_id) and matchday_id = (select id from public.matchdays where league_id = $2 and number = 2)`, [eAna, liga])
   for (const f of mal) assert.equal(Number(f.breakdown.out_of_position), -7)
   const todas = await q(`select breakdown->>'appearance' a from public.fantasy_points where matchday_id = (select id from public.matchdays where league_id = $1 and number = 2)`, [liga])
@@ -112,9 +119,9 @@ test('detalle de jornada y partido, clasificación real y fin de temporada con a
   const m = await rpc(bea, 'match_detail', { p_match: det.matches[0].id })
   assert.equal(m.players.length, 22); assert.ok(m.events.length > 10)
   await assert.rejects(rpc(cris, 'match_detail', { p_match: det.matches[0].id }), /no_eres_miembro/)
-  await rpc(ana, 'league_play_matchday_now', { p_league: liga })
+  await jugar(liga)
   assert.equal((await rpc(ana, 'league_matchdays', { p_league: liga })).season_status, 'finished')
-  await assert.rejects(rpc(ana, 'league_play_matchday_now', { p_league: liga }), /sin_jornadas/)
+  await assert.rejects(rpc(admin, 'admin_start_matchday', { p_league: liga }), /sin_jornadas/)
   const st = await rpc(ana, 'league_standings', { p_league: liga })
   const total = await q('select squad_id, sum(points) p from public.fantasy_points group by 1')
   for (const s of st) assert.ok(Math.abs(Number(s.points) - Number(total.find((t) => t.squad_id === s.squad_id)?.p ?? 0)) < 1e-9)
@@ -129,7 +136,7 @@ test('el calendario se juega solo al vencer la hora (flujo programado) y borrar 
   await rpc(admin, 'league_start_season', { p_league: l2 })
   await q('select public.league_tick_all()')
   assert.equal((await q("select count(*)::int n from public.matchdays where league_id = $1 and status = 'played'", [l2]))[0].n, 0)
-  await db.query("update public.matchdays set scheduled_at = now() - interval '1 minute' where league_id = $1", [l2])
+  await db.query("update public.matchdays set scheduled_at = now() - interval '5 hours' where league_id = $1", [l2])
   await q('select public.league_tick_all()')
   assert.equal((await q("select count(*)::int n from public.matchdays where league_id = $1 and status = 'played'", [l2]))[0].n, 2)
   await db.query('delete from auth.users where id = $1', [bea])
@@ -143,17 +150,92 @@ test('las técnicas equipadas se copian al partido y solo se usan las que tiene 
   const cod = (await rpc(admin, 'league_detail', { p_league: l3 })).league.invite_code
   await rpc(cris, 'join_league', { p_code: cod, p_name: 'Cris T' })
   await rpc(admin, 'league_start_season', { p_league: l3 })
-  for (let i = 0; i < 3; i++) await rpc(admin, 'league_play_matchday_now', { p_league: l3 })
+  for (let i = 0; i < 3; i++) await jugar(l3)
   const jug = await q(`select mp.match_id, mp.card_id, mp.techs,
       coalesce((select jsonb_agg(t.name order by t.name) from public.squad_cards sc join public.squad_card_techniques s on s.squad_card_id = sc.id join public.techniques t on t.id = s.technique_id
                  where sc.league_id = $1 and sc.card_id = mp.card_id), '[]'::jsonb) as equipadas
     from public.match_players mp join public.matches m on m.id = mp.match_id where m.league_id = $1`, [l3])
   assert.ok(jug.some((j) => j.techs.length > 0), 'algún jugador con técnicas debería haber jugado')
-  for (const j of jug) assert.deepEqual(j.techs.map((t: Fila) => t.name).sort(), j.equipadas)
+  for (const j of jug.filter((x) => x.equipadas.length > 0)) assert.deepEqual(j.techs.map((t: Fila) => t.name).sort(), j.equipadas)
   const ev = await q(`select e.technique, e.card_id, e.match_id from public.match_events e join public.matches m on m.id = e.match_id where m.league_id = $1 and e.technique is not null`, [l3])
   for (const e of ev) assert.ok(jug.find((j) => j.match_id === e.match_id && j.card_id === e.card_id)!.techs.some((t: Fila) => t.name === e.technique))
   const texto = await q(`select e.text, e.technique from public.match_events e join public.matches m on m.id = e.match_id where m.league_id = $1 and e.technique is not null limit 1`, [l3])
   if (texto.length) assert.ok(texto[0].text.includes(texto[0].technique))
   const det = await rpc(admin, 'match_detail', { p_match: jug[0].match_id })
   assert.ok(det.events.every((e: Fila) => 'technique' in e))
+})
+
+test('rivales sin dueño: técnicas aleatorias de su repertorio (1 a 4) y distintas en cada partido', async () => {
+  const l4 = await rpc(admin, 'create_league', { p_name: 'Aleatorias', p_squad_name: 'Jefe A', p_settings: { season_matchdays: 6, matchday_hours: 1 } })
+  const cod = (await rpc(admin, 'league_detail', { p_league: l4 })).league.invite_code
+  await rpc(cris, 'join_league', { p_code: cod, p_name: 'Cris A' })
+  await rpc(admin, 'league_start_season', { p_league: l4 })
+  for (let i = 0; i < 4; i++) await jugar(l4)
+  const sinDueno = await q(`select mp.card_id, mp.techs from public.match_players mp join public.matches m on m.id = mp.match_id
+     where m.league_id = $1 and not exists (select 1 from public.squad_cards sc where sc.league_id = $1 and sc.card_id = mp.card_id)`, [l4])
+  assert.ok(sinDueno.length > 100)
+  assert.ok(sinDueno.every((j) => j.techs.length <= 4))
+  const aprendibles = await q('select card_id, technique_id from public.card_learnsets')
+  const conTec = sinDueno.filter((j) => j.techs.length > 0)
+  assert.ok(conTec.length > sinDueno.length * 0.5, 'la mayoría tiene técnicas')
+  const nombres = new Map((await q('select id, name from public.techniques')).map((t) => [t.name, t.id]))
+  for (const j of conTec) for (const t of j.techs) assert.ok(aprendibles.some((a) => a.card_id === j.card_id && a.technique_id === nombres.get(t.name)), 'solo técnicas que puede aprender')
+  assert.ok(new Set(sinDueno.map((j) => j.techs.length)).size >= 3, 'cantidades distintas (0-4)')
+})
+
+test('los partidos se reparten durante la jornada y solo se ven cuando se han jugado', async () => {
+  const l5 = await rpc(admin, 'create_league', { p_name: 'Reparto', p_squad_name: 'Jefe R', p_settings: { season_matchdays: 2, matchday_hours: 10 } })
+  const cod = (await rpc(admin, 'league_detail', { p_league: l5 })).league.invite_code
+  await rpc(cris, 'join_league', { p_code: cod, p_name: 'Cris R' })
+  await rpc(admin, 'league_start_season', { p_league: l5 })
+  await assert.rejects(rpc(cris, 'admin_finish_matchday', { p_league: l5 }), /solo_admin/)
+  await rpc(admin, 'admin_start_matchday', { p_league: l5 })
+  await assert.rejects(rpc(admin, 'admin_start_matchday', { p_league: l5 }), /jornada_en_curso/)
+  const ms = await q(`select id, scheduled_at, status from public.matches where league_id = $1 order by scheduled_at`, [l5])
+  assert.ok(ms.length >= 2 && ms.every((m) => m.status === 'scheduled'))
+  const span = (new Date(ms.at(-1)!.scheduled_at).getTime() - new Date(ms[0].scheduled_at).getTime()) / 3600000
+  assert.ok(span > 0 && span <= 9.01, 'repartidos dentro de la ventana de la jornada')
+  assert.equal((await q('select count(*)::int n from public.match_players where match_id = $1', [ms[0].id]))[0].n, 0, 'los once se sortean al jugarse')
+  const vis = await rpc(cris, 'league_matchdays', { p_league: l5 })
+  assert.equal(vis.matchdays[0].status, 'running'); assert.equal(vis.matchdays[0].matches_played, 0)
+  await assert.rejects(rpc(cris, 'match_detail', { p_match: ms[0].id }), /partido_no_jugado/)
+  assert.equal((await rpc(cris, 'matchday_detail', { p_league: l5, p_number: 1 })).matches[0].status, 'scheduled')
+  // al vencer la hora de un partido se juega solo, y solo ese
+  await db.query("update public.matches set scheduled_at = now() - interval '1 minute' where id = $1", [ms[0].id])
+  await q('select public.league_tick_all()')
+  const est = await q(`select status from public.matches where league_id = $1 order by scheduled_at`, [l5])
+  assert.equal(est.filter((e) => e.status === 'played').length >= 1, true)
+  assert.ok(est.some((e) => e.status === 'scheduled') || ms.length === 1)
+  assert.equal((await rpc(cris, 'league_matchdays', { p_league: l5 })).matchdays[0].status === 'played', !est.some((e) => e.status === 'scheduled'))
+  // el administrador juega uno concreto y luego el resto
+  const pend = await q(`select id from public.matches where league_id = $1 and status = 'scheduled' limit 1`, [l5])
+  if (pend.length) { assert.deepEqual(await rpc(admin, 'admin_play_match', { p_match: pend[0].id }), { status: 'played' }); assert.deepEqual(await rpc(admin, 'admin_play_match', { p_match: pend[0].id }), { ended: true }) }
+  await rpc(admin, 'admin_finish_matchday', { p_league: l5 })
+  assert.equal((await rpc(cris, 'league_matchdays', { p_league: l5 })).matchdays[0].status, 'played')
+  assert.ok((await q("select count(*)::int n from public.admin_audit_logs where action in ('matchday_start','matchday_finish')"))[0].n >= 2)
+})
+
+test('una carta modificada vuelve a la liga modificada: nivel y técnicas se conservan al venderla', async () => {
+  const l6 = await rpc(admin, 'create_league', { p_name: 'Estado', p_squad_name: 'Jefe E', p_settings: { initial_budget: 90000000 } })
+  const cod = (await rpc(admin, 'league_detail', { p_league: l6 })).league.invite_code
+  await rpc(cris, 'join_league', { p_code: cod, p_name: 'Cris E' })
+  const eJefe = (await q("select id from public.squads where name = 'Jefe E'"))[0].id
+  const sc = (await q('select id, card_id from public.squad_cards where squad_id = $1 order by id limit 1', [eJefe]))[0]
+  await db.query('update public.squad_cards set level = 42, xp = 77 where id = $1', [sc.id])
+  const antes = (await q('select technique_id from public.squad_card_techniques where squad_card_id = $1 order by slot', [sc.id])).map((r) => r.technique_id)
+  await rpc(admin, 'sell_card', { p_card: sc.id })
+  assert.equal((await q('select count(*)::int n from public.squad_cards where id = $1', [sc.id]))[0].n, 0)
+  const st = (await q('select * from public.league_card_state where league_id = $1 and card_id = $2', [l6, sc.card_id]))[0]
+  assert.equal(st.level, 42); assert.deepEqual(st.techniques.map((t: Fila) => t.technique_id), antes)
+  // otro jugador la consigue (se la damos como el mercado: alta + técnicas aleatorias, que no deben añadirse)
+  await db.query('begin')
+  const eCris = (await q("select id from public.squads where name = 'Cris E'"))[0].id
+  const nuevo = (await q('insert into public.squad_cards (squad_id, league_id, card_id) values ($1, $2, $3) returning id', [eCris, l6, sc.card_id]))[0].id
+  await db.query('select public._assign_techniques($1, $2)', [nuevo, sc.card_id])
+  await db.query('commit')
+  const c = (await q('select level, xp from public.squad_cards where id = $1', [nuevo]))[0]
+  assert.equal(c.level, 42); assert.equal(c.xp, 77)
+  assert.deepEqual((await q('select technique_id from public.squad_card_techniques where squad_card_id = $1 order by slot', [nuevo])).map((r) => r.technique_id), antes)
+  // y la estadística de rating de partido usa ese nivel
+  assert.equal(await q('select public._card_level($1, $2) l', [l6, sc.card_id]).then((r) => r[0].l), 42)
 })

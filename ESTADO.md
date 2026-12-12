@@ -138,3 +138,10 @@
 - Frontend: MatchViewer (canvas pixel art; reproduce match_events; velocidades x1-x8, pausa, empezar, omitir, saltar a evento), popup con pestañas.
 - Tests: 103. e2e navegador: el marcador del visor coincide con el guardado.
 - Pendiente: Fase 9 panel de administración; Fase 10 diseño final.
+
+## Revisión de la Fase 8 (migración 0012)
+- league_card_state: la carta conserva nivel/xp/técnicas/estadísticas al salir de un equipo (trigger antes de borrar) y las recupera al ser adquirida (trigger tras insertar; guard que evita técnicas aleatorias nuevas).
+- Rivales sin dueño: técnicas aleatorias (1-4 de su repertorio) en cada partido; con estado guardado usan el guardado; el rating usa su nivel.
+- Partidos repartidos: matches.status/scheduled_at; _open_matchday, _play_match, _score_match, _finish_if_done, _sim_tick.
+- Solo admin: admin_start_matchday, admin_play_match, admin_finish_matchday (con auditoría). league_play_matchday_now eliminada.
+- Tests: 106. e2e OK. Pendiente: Fase 9 (admin), Fase 10 (diseño); posible XP por partido.

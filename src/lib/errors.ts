@@ -58,6 +58,8 @@ const MESSAGES: Record<string, string> = {
   sin_jornadas: 'No quedan jornadas por jugar.',
   jornada_no_jugada: 'Esa jornada todavía no se ha jugado.',
   partido_no_existe: 'Ese partido no existe.',
+  jornada_en_curso: 'Ya hay una jornada en curso: termínala antes de iniciar otra.',
+  partido_no_jugado: 'Ese partido todavía no se ha jugado.',
   usuario_no_existe: 'Ese usuario ya no existe.',
 }
 

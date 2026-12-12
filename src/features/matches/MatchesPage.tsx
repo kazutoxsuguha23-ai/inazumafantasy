@@ -6,12 +6,13 @@ import { Popup } from '../squad/Popup'
 import { useNow, clock } from '../market/useMarket'
 import type { Ctx } from '../squad/LeaguePage'
 import { MatchViewer } from './MatchViewer'
+import { useAuth } from '../auth/AuthProvider'
 
-type Day = { number: number; status: 'scheduled' | 'played'; scheduled_at: string; played_at: string | null; matches: number; my_points: number | null }
+type Day = { number: number; status: 'scheduled' | 'running' | 'played'; scheduled_at: string; played_at: string | null; matches: number; matches_played: number; my_points: number | null }
 type Overview = { season_status: 'not_started' | 'running' | 'finished'; matchdays: Day[] }
 type Detail = {
   number: number
-  matches: { id: string; home: string; away: string; home_goals: number; away_goals: number }[]
+  matches: { id: string; home: string; away: string; status: 'scheduled' | 'played'; scheduled_at: string; home_goals: number | null; away_goals: number | null }[]
   scores: { squad_id: string; squad_name: string; is_me: boolean; points: number }[]
   mine: { match_id: string; card_id: number; name: string; position: string; slot_position: string; points: number; breakdown: Record<string, number> }[]
 }
@@ -48,22 +49,29 @@ function MatchPopup({ id, onClose }: { id: string; onClose: () => void }) {
   )
 }
 
-function DayDetail({ league, number }: { league: string; number: number }) {
+function DayDetail({ league, number, isAdmin, onChange }: { league: string; number: number; isAdmin: boolean; onChange: () => void }) {
   const [d, setD] = useState<Detail | null>(null)
+  const [tick, setTick] = useState(0)
   const [err, setErr] = useState('')
   const [match, setMatch] = useState<string | null>(null)
-  useEffect(() => { setD(null); rpc<Detail>('matchday_detail', { p_league: league, p_number: number }).then(setD).catch((e) => setErr(errorMessage(e))) }, [league, number])
+  useEffect(() => { rpc<Detail>('matchday_detail', { p_league: league, p_number: number }).then(setD).catch((e) => setErr(errorMessage(e))) }, [league, number, tick])
+  async function playNow(id: string) { try { await rpc('admin_play_match', { p_match: id }); setTick((x) => x + 1); onChange() } catch (e) { setErr(errorMessage(e)) } }
   if (err) return <p className="error" role="alert">{err}</p>
   if (!d) return <p>Cargando…</p>
   return (
     <div className="panel">
       <h3>Partidos de la jornada {d.number}</h3>
       <ul className="list">{d.matches.map((m) => (
-        <li key={m.id} className="card-row"><span>{m.home} <strong>{m.home_goals} - {m.away_goals}</strong> {m.away}</span><button type="button" onClick={() => setMatch(m.id)}>Ver partido</button></li>
+        <li key={m.id} className="card-row">
+          {m.status === 'played'
+            ? <><span>{m.home} <strong>{m.home_goals} - {m.away_goals}</strong> {m.away}</span><button type="button" onClick={() => setMatch(m.id)}>Ver partido</button></>
+            : <><span>{m.home} <strong>vs</strong> {m.away} <small className="muted">· se juega a las {new Date(m.scheduled_at).toLocaleString('es-ES', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</small></span>
+                {isAdmin && <button type="button" onClick={() => void playNow(m.id)}>Jugar ahora</button>}</>}
+        </li>
       ))}</ul>
       <h3>Puntos de la jornada</h3>
       <ul className="list">{d.scores.map((s) => <li key={s.squad_id} className={s.is_me ? 'me' : ''}>{s.squad_name}{s.is_me && ' (tú)'}: <strong>{r1(s.points)}</strong></li>)}</ul>
-      <h3>Tus jugadores que puntuaron</h3>
+      <h3>Tus jugadores que puntuaron (hasta ahora)</h3>
       {d.mine.length === 0 ? <p className="muted">Ninguno de tus titulares jugó en esta jornada.</p> : (
         <div className="table-wrap"><table className="table">
           <thead><tr><th>Jugador</th><th>Puntos</th><th>Detalle</th></tr></thead>
@@ -81,6 +89,8 @@ function DayDetail({ league, number }: { league: string; number: number }) {
 export function MatchesPage() {
   const { d } = useOutletContext<Ctx>()
   const now = useNow()
+  const { profile } = useAuth()
+  const isAdmin = profile?.role === 'admin'
   const [o, setO] = useState<Overview | null>(null)
   const [sel, setSel] = useState<number | null>(null)
   const [msg, setMsg] = useState('')
@@ -93,6 +103,7 @@ export function MatchesPage() {
   useEffect(() => { if (!overdue) return; const t = setTimeout(load, 4000); return () => clearTimeout(t) }, [overdue, due?.number, load])
   if (!d.my_squad) return <p className="muted">Crea tu equipo para ver los partidos.</p>
   if (!o) return <p>{msg || 'Cargando…'}</p>
+  const running = o.matchdays.find((x) => x.status === 'running')
   const next = o.matchdays.find((x) => x.status === 'scheduled')
   async function act(fn: string) {
     setBusy(true); setMsg('')
@@ -108,11 +119,18 @@ export function MatchesPage() {
           {d.league.is_owner ? <button className="primary" disabled={busy} onClick={() => void act('league_start_season')}>Empezar temporada</button> : <p>Espera a que el creador de la liga la empiece.</p>}
         </div>
       )}
-      {o.season_status === 'running' && next && (
+      {o.season_status === 'running' && running && (
+        <div className="panel">
+          <h2>Jornada {running.number} en curso</h2>
+          <p>{running.matches_played} de {running.matches} partidos jugados. Los partidos se reparten a lo largo de la jornada: cada uno se juega a su hora y puedes verlo cuando termina. Revisa tu alineación: solo puntúan los titulares.</p>
+          {isAdmin && <button disabled={busy} onClick={() => void act('admin_finish_matchday')}>Jugar todos los partidos pendientes</button>}
+        </div>
+      )}
+      {o.season_status === 'running' && !running && next && (
         <div className="panel">
           <h2>Próxima jornada: {next.number}</h2>
-          <p>Se juega en <strong>{clock(new Date(next.scheduled_at).getTime() - now)}</strong>. Revisa tu alineación: solo puntúan los titulares.</p>
-          {d.league.is_owner && <button disabled={busy} onClick={() => void act('league_play_matchday_now')}>Jugar la siguiente jornada ahora</button>}
+          <p>Empieza en <strong>{clock(new Date(next.scheduled_at).getTime() - now)}</strong>. Los partidos se irán jugando a lo largo de la jornada.</p>
+          {isAdmin && <button disabled={busy} onClick={() => void act('admin_start_matchday')}>Iniciar la jornada ahora</button>}
         </div>
       )}
       {o.season_status === 'finished' && <p className="panel">La temporada ha terminado. Mira la Clasificación para ver al campeón.</p>}
@@ -120,11 +138,11 @@ export function MatchesPage() {
       <ul className="list">{o.matchdays.map((x) => (
         <li key={x.number} className="card-row">
           <div><strong>Jornada {x.number}</strong>
-            <div className="muted">{x.status === 'played' ? `${x.matches} partidos · tus puntos: ${r1(Number(x.my_points ?? 0))}` : `Programada: ${new Date(x.scheduled_at).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}`}</div></div>
-          {x.status === 'played' && <button type="button" onClick={() => setSel(sel === x.number ? null : x.number)}>{sel === x.number ? 'Ocultar' : 'Ver'}</button>}
+            <div className="muted">{x.status === 'played' ? `${x.matches} partidos · tus puntos: ${r1(Number(x.my_points ?? 0))}` : x.status === 'running' ? `En curso: ${x.matches_played}/${x.matches} partidos · tus puntos: ${r1(Number(x.my_points ?? 0))}` : `Programada: ${new Date(x.scheduled_at).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}`}</div></div>
+          {x.status !== 'scheduled' && <button type="button" onClick={() => setSel(sel === x.number ? null : x.number)}>{sel === x.number ? 'Ocultar' : 'Ver'}</button>}
         </li>
       ))}</ul>
-      {sel !== null && <DayDetail league={d.league.id} number={sel} />}
+      {sel !== null && <DayDetail league={d.league.id} number={sel} isAdmin={isAdmin} onChange={load} />}
     </>
   )
 }
