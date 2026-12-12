@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react'
+import { useParams } from 'react-router-dom'
+import { CardInfoPopup } from './CardInfoPopup'
 import { ELEMENTS, POSITIONS, formatMoney } from '../../lib/catalog'
 import { Portrait, RarityTag } from '../catalog/parts'
 import { clock, type MarketState, type Offer } from './useMarket'
@@ -8,13 +10,18 @@ export function OfferCard({ o, s, now, act }: {
   o: Offer; s: MarketState; now: number; act: (label: string, fn: string, args: Record<string, unknown>) => Promise<void>
 }) {
   const a = o.auction
+  const { id: league } = useParams()
+  const [info, setInfo] = useState(false)
   const [amount, setAmount] = useState<string | null>(null)
   const value = amount ?? String(o.min_bid)
   const left = a ? new Date(a.ends_at).getTime() - now : 0
   const submit = (e: FormEvent) => { e.preventDefault(); void act(a ? 'Puja enviada.' : 'Puja abierta: ahora está en la pestaña Pujas.', 'place_bid', { p_listing: o.listing_id, p_amount: Number(value) }) }
   return (
     <li className="market-card" style={{ borderColor: o.rarity_color }}>
-      <Portrait url={o.image_url} name={o.name} element={o.element} />
+      <button type="button" className="portrait-btn" onClick={() => setInfo(true)} aria-label={`Ver estadísticas y técnicas de ${o.name}`} title="Ver estadísticas y técnicas">
+        <Portrait url={o.image_url} name={o.name} element={o.element} />
+      </button>
+      {info && league && <CardInfoPopup league={league} cardId={o.card_id} rating={o.rating} onClose={() => setInfo(false)} />}
       <strong>{o.name}</strong>
       <RarityTag rarity={{ name: o.rarity_name, color: o.rarity_color }} />
       <span className="muted">{POSITIONS[o.position]} · {ELEMENTS[o.element]} · {o.game_code}{o.team_main ? ` · ${o.team_main}` : ''}</span>

@@ -220,3 +220,30 @@ a.button:hover { border-color: var(--bolt); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Administración: botones de acciones */
+.admin-actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .75rem; margin: 1rem 0; }
+.admin-actions button { display: grid; gap: .25rem; text-align: left; padding: 1rem; background: var(--panel); }
+.admin-actions small { color: var(--muted); }
+
+/* Calendario de la liga */
+.matches-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1rem; align-items: start; }
+.calendar { position: sticky; top: 1rem; }
+.cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; text-transform: capitalize; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cal-head { text-align: center; font-size: .75rem; color: var(--muted); padding: .2rem 0; }
+.cal-day { min-height: 58px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 2px; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+.cal-day.other { opacity: .4; } .cal-day.today { outline: 2px solid var(--bolt); }
+.cal-num { font-size: .7rem; color: var(--muted); }
+.cal-bars { display: flex; flex-direction: column; gap: 2px; } .cal-bars i { display: block; height: 5px; border-radius: 3px; }
+.cal-match { font-size: .62rem; line-height: 1.1; border-left: 3px solid; padding-left: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-legend { list-style: none; padding: 0; margin: .75rem 0 .25rem; display: flex; flex-wrap: wrap; gap: .4rem .8rem; font-size: .8rem; }
+.cal-legend i { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; vertical-align: middle; }
+@media (max-width: 900px) { .matches-layout { grid-template-columns: 1fr; } .calendar { position: static; } }
+
+/* Ficha de carta del mercado */
+.portrait-btn { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 10px; }
+.portrait-btn:hover { transform: scale(1.03); box-shadow: 0 0 0 3px var(--bolt); }
+.info-head { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; } .info-head > :first-child { max-width: 140px; }
+.big-rating { font-size: 1.6rem; color: var(--bolt); }
+.info-pop h3 { margin: 1rem 0 .4rem; }

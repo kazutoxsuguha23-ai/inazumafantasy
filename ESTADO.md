@@ -151,3 +151,8 @@ Migración 0013, pantallas /admin/*, Realtime en Partidos, xp_per_match. Pendien
 
 ## Fase 10 (pulido)
 Rutas con carga diferida, animaciones, accesibilidad (skip link, reduced motion). Sin migración. Entrega solo con archivos modificados. Pendiente: Fase 11 (cierre).
+
+## Fase 11 (cierre)
+Revisión de seguridad y lista final: GUIA-FASE-11-LISTA-FINAL.md. Proyecto completo.
+
+## Retoques calendario/popups/ficha (migración 0014)

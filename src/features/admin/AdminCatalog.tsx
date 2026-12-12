@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { supabase } from '../../lib/supabase'
 import { ELEMENTS, POSITIONS, STATS, rpc } from '../../lib/catalog'
 import { errorMessage } from '../../lib/errors'
+import { Popup } from '../squad/Popup'
 
 type Tech = { id: string; name: string; type: string; is_learnable: boolean }
 type Opt = { id: string; name: string }
@@ -29,6 +30,8 @@ function useStatus() {
 }
 
 export function AdminCatalog() {
+  const [open, setOpen] = useState<'card' | 'team' | 'member' | 'learn' | 'tech' | null>(null)
+  const close = () => setOpen(null)
   const [techs, setTechs] = useState<Tech[]>([]); const [teams, setTeams] = useState<Opt[]>([]); const [games, setGames] = useState<Opt[]>([])
   const reloadTeams = () => supabase.from('official_teams').select('id, name').eq('is_active', true).order('name').then(({ data }) => setTeams((data ?? []) as Opt[]))
   useEffect(() => {
@@ -78,8 +81,16 @@ export function AdminCatalog() {
 
   return (
     <>
-      <form className="panel" onSubmit={createCard}>
-        <h2>Crear carta o versión de un personaje</h2>
+      <p className="muted">Elige qué quieres hacer. Cada opción se abre en una ventana.</p>
+      <div className="admin-actions">
+        <button type="button" onClick={() => setOpen('card')}><b>Crear carta o versión</b><small>Un personaje nuevo o una versión de uno existente</small></button>
+        <button type="button" onClick={() => setOpen('team')}><b>Crear equipo</b><small>Un equipo oficial nuevo</small></button>
+        <button type="button" onClick={() => setOpen('member')}><b>Añadir o quitar de un equipo</b><small>Mover una carta entre equipos</small></button>
+        <button type="button" onClick={() => setOpen('learn')}><b>Técnicas de una carta</b><small>Qué puede aprender cada personaje</small></button>
+        <button type="button" onClick={() => setOpen('tech')}><b>Precio de técnicas</b><small>Precio, disponibilidad y desactivar</small></button>
+      </div>
+      {open === 'card' && <Popup title="Crear carta o versión de un personaje" wide onClose={close}>
+      <form onSubmit={createCard}>
         <p className="muted">Para una versión nueva de un personaje que ya existe (por ejemplo «Axel Blaze de Raimon 2»), escribe el número de otra carta de ese personaje. La carta nueva entra en el fondo libre de todas las ligas.</p>
         {s1.view}
         <div className="stat-grid">
@@ -99,34 +110,32 @@ export function AdminCatalog() {
         <h3>Técnicas que puede aprender</h3>
         <TechPicker all={techs} sel={learn} setSel={setLearn} />
         <button className="primary">Crear carta</button>
-      </form>
+      </form></Popup>}
 
-      <div className="panel">
-        <h2>Equipos oficiales</h2>
+      {open === 'team' && <Popup title="Crear equipo oficial" onClose={close}>
         {s2.view}
         <form onSubmit={createTeam}>
           <label>Nombre del equipo nuevo<input value={teamName} onChange={(e) => setTeamName(e.target.value)} required minLength={2} /></label>
           <label>URL del escudo (opcional)<input value={teamImg} onChange={(e) => setTeamImg(e.target.value)} /></label>
-          <button>Crear equipo</button>
-        </form>
-        <h3>Añadir o quitar una carta de un equipo</h3>
+          <button className="primary">Crear equipo</button>
+        </form></Popup>}
+      {open === 'member' && <Popup title="Añadir o quitar una carta de un equipo" onClose={close}>
+        {s2.view}
         <div className="stat-grid">
           <label>Equipo<select value={mTeam} onChange={(e) => setMTeam(e.target.value)}><option value="">Elige…</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
           <label>Carta nº<input type="number" value={mCard} onChange={(e) => setMCard(e.target.value)} /></label>
         </div>
         <div className="toolbar"><button disabled={!mTeam || !mCard} onClick={() => void member(true)}>Añadir</button><button disabled={!mTeam || !mCard} onClick={() => void member(false)}>Quitar</button></div>
-      </div>
+      </Popup>}
 
-      <div className="panel">
-        <h2>Técnicas que puede aprender una carta</h2>
+      {open === 'learn' && <Popup title="Técnicas que puede aprender una carta" wide onClose={close}>
         {s3.view}
         <div className="toolbar"><label>Carta nº<input type="number" value={lCard} onChange={(e) => setLCard(e.target.value)} /></label>
           <button disabled={!lCard} onClick={() => void loadLearn()}>Cargar</button><button className="primary" disabled={!lCard} onClick={() => void saveLearn()}>Guardar</button></div>
         <TechPicker all={techs} sel={lSel} setSel={setLSel} />
-      </div>
+      </Popup>}
 
-      <div className="panel">
-        <h2>Técnica: precio y disponibilidad</h2>
+      {open === 'tech' && <Popup title="Técnica: precio y disponibilidad" onClose={close}>
         {s4.view}
         <div className="stat-grid">
           <label>Técnica<select value={tId} onChange={(e) => setTId(e.target.value)}><option value="">Elige…</option>{techs.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
@@ -138,7 +147,7 @@ export function AdminCatalog() {
           <button disabled={!tId} onClick={() => void updTech({ p_learnable: false })}>No aprendible</button>
           <button disabled={!tId} onClick={() => void updTech({ p_active: false })}>Desactivar</button>
         </div>
-      </div>
+      </Popup>}
     </>
   )
 }

@@ -6,6 +6,7 @@ import { Popup } from '../squad/Popup'
 import { useNow, clock } from '../market/useMarket'
 import type { Ctx } from '../squad/LeaguePage'
 import { MatchViewer } from './MatchViewer'
+import { Calendar } from './Calendar'
 import { useAuth } from '../auth/AuthProvider'
 import { supabase } from '../../lib/supabase'
 
@@ -128,7 +129,8 @@ export function MatchesPage() {
     try { await rpc(fn, { p_league: d.league.id }); load() } catch (err) { setMsg(errorMessage(err)) } finally { setBusy(false) }
   }
   return (
-    <>
+    <div className="matches-layout">
+    <div className="matches-main">
       {msg && <p className="error" role="alert">{msg}</p>}
       {o.season_status === 'not_started' && (
         <div className="panel">
@@ -161,6 +163,8 @@ export function MatchesPage() {
         </li>
       ))}</ul>
       {sel !== null && <DayDetail league={d.league.id} number={sel} isAdmin={isAdmin} onChange={load} version={version} />}
-    </>
+    </div>
+    <Calendar league={d.league.id} version={`${version}|${o.matchdays.map((x) => x.status + x.matches_played).join()}`} />
+    </div>
   )
 }
